@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 上海地铁通勤省钱计算器 · 牛马购买策略</title>
+<style>:root {
+  --ink: #14181f;
+  --muted: #536071;
+  --line: #d8dee7;
+  --bg: #f4f6f9;
+  --panel: #ffffff;
+  --accent: #0b5fa5;
+  --accent-ink: #ffffff;
+  --good: #0a6b4b;
+  --good-bg: #e7f4ee;
+  --warn: #8a4b00;
+  --shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 8px 24px rgba(16, 24, 40, .04);
+  --radius: 10px;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.page { max-width: 1120px; margin: 0 auto; padding: 24px 20px 48px; min-width: 0; }
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+}
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-mark {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border-radius: 10px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 750; font-size: 22px; letter-spacing: -.04em;
+}
+h1 { font-size: 20px; line-height: 1.3; margin: 0; letter-spacing: -.01em; }
+.topbar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.badge {
+  background: #e8eef5; color: #27405c; border-radius: 999px;
+  padding: 6px 12px; font-size: 13px; font-variant-numeric: tabular-nums;
+}
+.layout { display: grid; grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.panel {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); min-width: 0;
+}
+.panel h2 { font-size: 16px; margin: 0 0 4px; letter-spacing: -.01em; }
+.panel h3 { font-size: 14px; margin: 18px 0 4px; }
+.muted { color: var(--muted); font-size: 13px; margin: 0 0 18px; }
+.field { position: relative; margin-bottom: 12px; min-width: 0; }
+.field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+.field input, .field select {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--line);
+  border-radius: 7px; font: inherit; font-size: 14px; background: #fff; color: var(--ink);
+}
+.field input:focus, .field select:focus { outline: 2px solid #96c2e8; outline-offset: 1px; border-color: var(--accent); }
+.hint { display: block; font-size: 12px; color: var(--muted); margin-top: 5px; }
+.suggestions {
+  position: absolute; top: 100%; left: 0; right: 0; z-index: 10;
+  margin-top: -18px; background: #fff; border: 1px solid var(--line);
+  border-radius: 7px; box-shadow: 0 12px 30px rgba(16,24,40,.14); max-height: 260px; overflow-y: auto;
+}
+.suggestions button {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  width: 100%; text-align: left; border: 0; background: #fff; padding: 8px 11px;
+  font: inherit; font-size: 14px; cursor: pointer; color: var(--ink);
+}
+.suggestions button:hover, .suggestions button.active { background: #eef4fa; }
+.suggestions .lines { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.swap-row { display: flex; justify-content: flex-end; height: 14px; margin: -4px 0 8px; }
+.swap { border: 0; background: transparent; color: var(--accent); font: inherit; font-size: 12px; cursor: pointer; padding: 0 2px; }
+.swap:hover { text-decoration: underline; }
+.route-result {
+  border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: 14px 2px; margin: 16px 0; background: transparent; min-height: 108px;
+}
+.placeholder { color: var(--muted); font-size: 13px; }
+.fare-line { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.fare-value { font-size: 30px; font-weight: 750; letter-spacing: -.03em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.fare-unit { font-size: 13px; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 66px 1fr; gap: 2px 8px; font-size: 13px; margin-top: 10px; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+.route-path { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.field.freq { margin-top: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.card {
+  border: 0; border-top: 2px solid var(--line); border-radius: 0; padding: 10px 0 0;
+  background: transparent; min-width: 0;
+}
+.card.best { border-top-color: var(--good); }
+.card-name { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.card-price { font-size: 22px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; margin-top: 3px; }
+.card-save { font-size: 12px; color: var(--good); font-variant-numeric: tabular-nums; }
+.card-sub { font-size: 12px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tag { font-size: 11px; background: var(--good); color: #fff; border-radius: 4px; padding: 1px 5px; }
+.recommend {
+  border-left: 3px solid var(--accent); background: transparent;
+  padding: 4px 0 4px 12px; font-size: 14px; margin: 0 0 18px; line-height: 1.75;
+}
+.recommend strong { font-variant-numeric: tabular-nums; }
+.table-wrap { overflow-x: auto; max-width: 100%; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 13px; font-variant-numeric: tabular-nums; }
+caption { text-align: left; padding: 9px 12px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+th, td { padding: 8px 10px; text-align: right; border-bottom: 1px solid #edf0f4; white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+thead th { background: #f7f9fb; font-weight: 600; color: #36404e; }
+tbody tr:last-child td { border-bottom: 0; font-weight: 700; background: #f7f9fb; }
+.best-col { background: rgba(10,107,75,.07); }
+.plan-detail { margin-top: 14px; font-size: 13px; }
+.plan-detail summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.diagnosis { margin: 4px 0 16px; border: 1px solid var(--line); border-radius: 8px; background: #f8fafc; }
+.diagnosis > summary { cursor: pointer; padding: 9px 12px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.diagnosis > div { padding: 0 12px 12px; }
+.diagnosis ul { margin: 0 0 8px; padding-left: 20px; color: var(--muted); font-size: 13px; }
+.plan-detail ul, .plan-detail ol { padding-left: 20px; margin: 8px 0 0; color: var(--muted); }
+.buy-timing { font-size: 13px; line-height: 1.7; color: #27405c; margin: 10px 0; }
+.buy-timing strong { color: var(--ink); }
+.buy-list { max-height: 280px; overflow-y: auto; font-variant-numeric: tabular-nums; }
+.buy-list li { margin-bottom: 5px; }
+.buy-list li strong { color: var(--ink); }
+.buy-window { display: block; font-size: 12px; color: var(--muted); }
+::selection { background: #cfe3f5; color: var(--ink); }
+input:focus-visible, select:focus-visible, button:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid #96c2e8; outline-offset: 2px; }
+.rules { margin-top: 18px; }
+.rules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.rules p { margin: 0; color: var(--muted); font-size: 13px; }
+.rules strong { color: var(--ink); }
+.sources { margin: 18px 0 0; padding-left: 20px; font-size: 12px; color: var(--muted); }
+.sources a { color: var(--accent); }
+.foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; color: var(--muted); font-size: 12px; }
+@media (max-width: 860px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .page { padding: 16px 12px 32px; }
+  .panel { padding: 16px; }
+  h1 { font-size: 18px; }
+  .badge { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <div>
+        <h1>上海地铁通勤省钱计算器</h1>
+        <p>2027 年 · 满90后9折 vs 30天计次票 · 最优购买策略</p>
+      </div>
+    </div>
+    <span class="badge" id="calBadge">2027 年 · 248 个工作日</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls" aria-labelledby="routeTitle">
+      <h2 id="routeTitle">1. 选择通勤路线</h2>
+      <p class="muted">输入站名选择入站与出站，按最短里程计算单程票价。</p>
+      <div class="field">
+        <label for="fromInput">入站</label>
+        <input id="fromInput" type="text" autocomplete="off" placeholder="例如：莘庄" aria-describedby="fromHint">
+        <div class="suggestions" id="fromSuggestions" hidden></div>
+        <span class="hint" id="fromHint">支持站名搜索，↑↓ 选择，回车确认</span>
+      </div>
+      <div class="swap-row">
+        <button class="swap" id="swapBtn" type="button" title="交换起终点">⇅ 交换</button>
+      </div>
+      <div class="field">
+        <label for="toInput">出站</label>
+        <input id="toInput" type="text" autocomplete="off" placeholder="例如：人民广场" aria-describedby="toHint">
+        <div class="suggestions" id="toSuggestions" hidden></div>
+        <span class="hint" id="toHint">同名站（国家会展中心 / 浦东南路）会展开线路供选择</span>
+      </div>
+
+      <div class="route-result" id="routeResult" aria-live="polite">
+        <div class="placeholder">选择起终点后显示路径与票价</div>
+      </div>
+
+      <div class="field freq">
+        <label for="ridesPerDay">每个工作日乘坐次数</label>
+        <select id="ridesPerDay">
+          <option value="2" selected>2 次（往返，默认）</option>
+          <option value="1">1 次（单程）</option>
+          <option value="4">4 次（往返 + 两次外出）</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel results" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">2. 全年购买策略对比</h2>
+      <p class="muted" id="strategyNote">先选择路线，再比较各策略全年总支出。</p>
+
+      <div class="cards" id="strategyCards" aria-live="polite"></div>
+
+      <p class="recommend" id="recommend" aria-live="polite"></p>
+
+      <details class="diagnosis" id="diagnosis" hidden>
+        <summary>为什么几个策略价格差不多？</summary>
+        <div id="diagnosisBody"></div>
+      </details>
+
+      <div class="table-wrap">
+        <table id="monthTable">
+          <caption>按月费用明细（元）· 计次票按激活月计入</caption>
+          <thead><tr>
+            <th scope="col">月份</th><th scope="col">工作日</th><th scope="col">原票价</th>
+            <th scope="col">满90后9折</th><th scope="col">35次票</th><th scope="col">45次票</th>
+            <th scope="col">60次票</th><th scope="col">90次票</th>
+          </tr></thead>
+          <tbody><tr><td colspan="8" class="placeholder">选择路线后显示</td></tr></tbody>
+        </table>
+      </div>
+
+      <details class="plan-detail" id="planDetail" hidden>
+        <summary>查看最优计次票的购买与激活计划</summary>
+        <div id="planBody"></div>
+      </details>
+    </section>
+  </main>
+
+  <section class="panel rules" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">3. 计费规则与数据来源</h2>
+    <div class="rules-grid">
+      <div>
+        <h3>单程票价（2026-12-01 起）</h3>
+        <p>起乘价 3 元，0–4 公里；之后按 4、4、4、7、7、10、10 公里每加一段 +1 元；50 公里以上每 15 公里 +1 元。<strong>市域线票价不变</strong>；本页按普通地铁线路里程估算，不含磁浮线、金山铁路、市域机场线。</p>
+        <h3>满额优惠</h3>
+        <p>同一自然月内累计消费<strong>满 90 元</strong>后，<strong>后续</strong>行程 9 折（触发当月不打折），次月重新累计。计次票购/充值额及计次票行程不计入 90 元。</p>
+      </div>
+      <div>
+        <h3>轨道交通计次票</h3>
+        <p>35次/190元、45次/210元、60次/270元、90次/390元；自激活日起 <strong>30 个自然日</strong>内有效，须在购票后 7 天内激活。同一 ID 同时仅可持有一张；<strong>不与满额优惠叠加</strong>。</p>
+        <h3>数据边界</h3>
+        <p>站点与区间里程来自开放数据（Shanghai Story Map，CC0，2026-10-23 快照），按分段计价估算票价，<strong>非官方票价查询结果</strong>；线路选择在同票价区间内优先减少换乘、里程次优。工作日按国务院 2027 年放假安排（国办发明电〔2026〕10号）剔除节假日与调休工作日。</p>
+      </div>
+    </div>
+    <ul class="sources">
+      <li><a href="https://service.shmetro.com/yygg/5750.htm" target="_blank" rel="noopener">上海地铁：票价调整公告（2026-12-01 起）</a></li>
+      <li><a href="https://service.shmetro.com/wzsywt/5744.htm" target="_blank" rel="noopener">上海地铁：计次票使用规则</a></li>
+      <li><a href="https://www.gov.cn/zhengce/content/202611/content_7085101.htm" target="_blank" rel="noopener">国务院办公厅：2027 年部分节假日安排</a></li>
+      <li><a href="https://shanghaistorymap.com/api/v1/metro.json" target="_blank" rel="noopener">Shanghai Story Map：站点与区间里程（开放数据）</a></li>
+      <li><a href="https://metroplatform.tenchii.com/web/tiket-price-query/" target="_blank" rel="noopener">官方票价查询工具（用于人工复核）</a></li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>票价与优惠以运营方最新公告为准 · 本页为估算工具</span>
+    <span id="genInfo"></span>
+  </footer>
+</div>
+<script>/* Generated from 国务院办公厅 2027 holiday notice (国办发明电〔2026〕10号). */
+(function (root) {
+  "use strict";
+  const WORKDAYS_2027 = [{"d":"2027-01-04","m":1},{"d":"2027-01-05","m":1},{"d":"2027-01-06","m":1},{"d":"2027-01-07","m":1},{"d":"2027-01-08","m":1},{"d":"2027-01-11","m":1},{"d":"2027-01-12","m":1},{"d":"2027-01-13","m":1},{"d":"2027-01-14","m":1},{"d":"2027-01-15","m":1},{"d":"2027-01-18","m":1},{"d":"2027-01-19","m":1},{"d":"2027-01-20","m":1},{"d":"2027-01-21","m":1},{"d":"2027-01-22","m":1},{"d":"2027-01-25","m":1},{"d":"2027-01-26","m":1},{"d":"2027-01-27","m":1},{"d":"2027-01-28","m":1},{"d":"2027-01-29","m":1},{"d":"2027-01-31","m":1},{"d":"2027-02-01","m":2},{"d":"2027-02-02","m":2},{"d":"2027-02-03","m":2},{"d":"2027-02-04","m":2},{"d":"2027-02-14","m":2},{"d":"2027-02-15","m":2},{"d":"2027-02-16","m":2},{"d":"2027-02-17","m":2},{"d":"2027-02-18","m":2},{"d":"2027-02-19","m":2},{"d":"2027-02-22","m":2},{"d":"2027-02-23","m":2},{"d":"2027-02-24","m":2},{"d":"2027-02-25","m":2},{"d":"2027-02-26","m":2},{"d":"2027-03-01","m":3},{"d":"2027-03-02","m":3},{"d":"2027-03-03","m":3},{"d":"2027-03-04","m":3},{"d":"2027-03-05","m":3},{"d":"2027-03-08","m":3},{"d":"2027-03-09","m":3},{"d":"2027-03-10","m":3},{"d":"2027-03-11","m":3},{"d":"2027-03-12","m":3},{"d":"2027-03-15","m":3},{"d":"2027-03-16","m":3},{"d":"2027-03-17","m":3},{"d":"2027-03-18","m":3},{"d":"2027-03-19","m":3},{"d":"2027-03-22","m":3},{"d":"2027-03-23","m":3},{"d":"2027-03-24","m":3},{"d":"2027-03-25","m":3},{"d":"2027-03-26","m":3},{"d":"2027-03-29","m":3},{"d":"2027-03-30","m":3},{"d":"2027-03-31","m":3},{"d":"2027-04-01","m":4},{"d":"2027-04-02","m":4},{"d":"2027-04-06","m":4},{"d":"2027-04-07","m":4},{"d":"2027-04-08","m":4},{"d":"2027-04-09","m":4},{"d":"2027-04-12","m":4},{"d":"2027-04-13","m":4},{"d":"2027-04-14","m":4},{"d":"2027-04-15","m":4},{"d":"2027-04-16","m":4},{"d":"2027-04-19","m":4},{"d":"2027-04-20","m":4},{"d":"2027-04-21","m":4},{"d":"2027-04-22","m":4},{"d":"2027-04-23","m":4},{"d":"2027-04-26","m":4},{"d":"2027-04-27","m":4},{"d":"2027-04-28","m":4},{"d":"2027-04-29","m":4},{"d":"2027-04-30","m":4},{"d":"2027-05-06","m":5},{"d":"2027-05-07","m":5},{"d":"2027-05-08","m":5},{"d":"2027-05-10","m":5},{"d":"2027-05-11","m":5},{"d":"2027-05-12","m":5},{"d":"2027-05-13","m":5},{"d":"2027-05-14","m":5},{"d":"2027-05-17","m":5},{"d":"2027-05-18","m":5},{"d":"2027-05-19","m":5},{"d":"2027-05-20","m":5},{"d":"2027-05-21","m":5},{"d":"2027-05-24","m":5},{"d":"2027-05-25","m":5},{"d":"2027-05-26","m":5},{"d":"2027-05-27","m":5},{"d":"2027-05-28","m":5},{"d":"2027-05-31","m":5},{"d":"2027-06-01","m":6},{"d":"2027-06-02","m":6},{"d":"2027-06-03","m":6},{"d":"2027-06-04","m":6},{"d":"2027-06-07","m":6},{"d":"2027-06-08","m":6},{"d":"2027-06-10","m":6},{"d":"2027-06-11","m":6},{"d":"2027-06-14","m":6},{"d":"2027-06-15","m":6},{"d":"2027-06-16","m":6},{"d":"2027-06-17","m":6},{"d":"2027-06-18","m":6},{"d":"2027-06-21","m":6},{"d":"2027-06-22","m":6},{"d":"2027-06-23","m":6},{"d":"2027-06-24","m":6},{"d":"2027-06-25","m":6},{"d":"2027-06-28","m":6},{"d":"2027-06-29","m":6},{"d":"2027-06-30","m":6},{"d":"2027-07-01","m":7},{"d":"2027-07-02","m":7},{"d":"2027-07-05","m":7},{"d":"2027-07-06","m":7},{"d":"2027-07-07","m":7},{"d":"2027-07-08","m":7},{"d":"2027-07-09","m":7},{"d":"2027-07-12","m":7},{"d":"2027-07-13","m":7},{"d":"2027-07-14","m":7},{"d":"2027-07-15","m":7},{"d":"2027-07-16","m":7},{"d":"2027-07-19","m":7},{"d":"2027-07-20","m":7},{"d":"2027-07-21","m":7},{"d":"2027-07-22","m":7},{"d":"2027-07-23","m":7},{"d":"2027-07-26","m":7},{"d":"2027-07-27","m":7},{"d":"2027-07-28","m":7},{"d":"2027-07-29","m":7},{"d":"2027-07-30","m":7},{"d":"2027-08-02","m":8},{"d":"2027-08-03","m":8},{"d":"2027-08-04","m":8},{"d":"2027-08-05","m":8},{"d":"2027-08-06","m":8},{"d":"2027-08-09","m":8},{"d":"2027-08-10","m":8},{"d":"2027-08-11","m":8},{"d":"2027-08-12","m":8},{"d":"2027-08-13","m":8},{"d":"2027-08-16","m":8},{"d":"2027-08-17","m":8},{"d":"2027-08-18","m":8},{"d":"2027-08-19","m":8},{"d":"2027-08-20","m":8},{"d":"2027-08-23","m":8},{"d":"2027-08-24","m":8},{"d":"2027-08-25","m":8},{"d":"2027-08-26","m":8},{"d":"2027-08-27","m":8},{"d":"2027-08-30","m":8},{"d":"2027-08-31","m":8},{"d":"2027-09-01","m":9},{"d":"2027-09-02","m":9},{"d":"2027-09-03","m":9},{"d":"2027-09-06","m":9},{"d":"2027-09-07","m":9},{"d":"2027-09-08","m":9},{"d":"2027-09-09","m":9},{"d":"2027-09-10","m":9},{"d":"2027-09-13","m":9},{"d":"2027-09-14","m":9},{"d":"2027-09-16","m":9},{"d":"2027-09-17","m":9},{"d":"2027-09-20","m":9},{"d":"2027-09-21","m":9},{"d":"2027-09-22","m":9},{"d":"2027-09-23","m":9},{"d":"2027-09-24","m":9},{"d":"2027-09-26","m":9},{"d":"2027-09-27","m":9},{"d":"2027-09-28","m":9},{"d":"2027-09-29","m":9},{"d":"2027-09-30","m":9},{"d":"2027-10-08","m":10},{"d":"2027-10-09","m":10},{"d":"2027-10-11","m":10},{"d":"2027-10-12","m":10},{"d":"2027-10-13","m":10},{"d":"2027-10-14","m":10},{"d":"2027-10-15","m":10},{"d":"2027-10-18","m":10},{"d":"2027-10-19","m":10},{"d":"2027-10-20","m":10},{"d":"2027-10-21","m":10},{"d":"2027-10-22","m":10},{"d":"2027-10-25","m":10},{"d":"2027-10-26","m":10},{"d":"2027-10-27","m":10},{"d":"2027-10-28","m":10},{"d":"2027-10-29","m":10},{"d":"2027-11-01","m":11},{"d":"2027-11-02","m":11},{"d":"2027-11-03","m":11},{"d":"2027-11-04","m":11},{"d":"2027-11-05","m":11},{"d":"2027-11-08","m":11},{"d":"2027-11-09","m":11},{"d":"2027-11-10","m":11},{"d":"2027-11-11","m":11},{"d":"2027-11-12","m":11},{"d":"2027-11-15","m":11},{"d":"2027-11-16","m":11},{"d":"2027-11-17","m":11},{"d":"2027-11-18","m":11},{"d":"2027-11-19","m":11},{"d":"2027-11-22","m":11},{"d":"2027-11-23","m":11},{"d":"2027-11-24","m":11},{"d":"2027-11-25","m":11},{"d":"2027-11-26","m":11},{"d":"2027-11-29","m":11},{"d":"2027-11-30","m":11},{"d":"2027-12-01","m":12},{"d":"2027-12-02","m":12},{"d":"2027-12-03","m":12},{"d":"2027-12-06","m":12},{"d":"2027-12-07","m":12},{"d":"2027-12-08","m":12},{"d":"2027-12-09","m":12},{"d":"2027-12-10","m":12},{"d":"2027-12-13","m":12},{"d":"2027-12-14","m":12},{"d":"2027-12-15","m":12},{"d":"2027-12-16","m":12},{"d":"2027-12-17","m":12},{"d":"2027-12-20","m":12},{"d":"2027-12-21","m":12},{"d":"2027-12-22","m":12},{"d":"2027-12-23","m":12},{"d":"2027-12-24","m":12},{"d":"2027-12-27","m":12},{"d":"2027-12-28","m":12},{"d":"2027-12-29","m":12},{"d":"2027-12-30","m":12},{"d":"2027-12-31","m":12}];
+  const WORKDAY_COUNTS_2027 = [21, 15, 23, 21, 19, 21, 22, 22, 22, 17, 22, 23];
+  root.MetroCalendar = { WORKDAYS_2027, WORKDAY_COUNTS_2027 };
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+<script>/* Shanghai metro commute calculator — official-rule engine.
+   All money values are in CNY yuan. Pure functions; no DOM. */
+(function (root) {
+  "use strict";
+
+  // Official fare segments effective 2026-12-01, derived from the increments
+  // 0-4km 3元; then +1元 per 4,4,4,7,7,10,10km; then +1元 per 15km over 50km.
+  const FARE_STEPS = [4, 8, 12, 16, 23, 30, 40, 50];
+  const FARE_BASE = 3;
+
+  const PASSES = [
+    { key: "p35", rides: 35, price: 190 },
+    { key: "p45", rides: 45, price: 210 },
+    { key: "p60", rides: 60, price: 270 },
+    { key: "p90", rides: 90, price: 390 }
+  ];
+  const PASS_VALID_DAYS = 30;
+  const PASS_ACTIVATION_DEADLINE_DAYS = 7; // purchase → manual activation, 自然日
+  const DISCOUNT_THRESHOLD = 90;
+  const DISCOUNT_RATE = 0.9;
+  const RIDES_PER_WORKDAY = 2;
+
+  const money = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+  /** Fare in yuan for a one-way trip of `km` kilometres. */
+  function fareForKm(km) {
+    if (!Number.isFinite(km) || km <= 0) throw new Error("km must be a positive number");
+    for (let i = 0; i < FARE_STEPS.length; i++) {
+      if (km <= FARE_STEPS[i]) return FARE_BASE + i;
+    }
+    return FARE_BASE + FARE_STEPS.length - 1 + Math.ceil((km - 50) / 15);
+  }
+
+  /**
+   * Fare-zone limits: the maximum distance that still costs the same as `km`.
+   * Used to find same-fare routes that trade a little distance for fewer transfers.
+   */
+  function fareZoneLimit(km) {
+    const fare = fareForKm(km);
+    if (fare <= FARE_BASE + FARE_STEPS.length - 1) {
+      return FARE_STEPS[fare - FARE_BASE]; // upper edge of this fare bracket
+    }
+    return 50 + 15 * Math.ceil((km - 50) / 15);
+  }
+
+  /** Dijkstra over the station graph; returns {km, hops, path} or null. */
+  function shortestPath(graph, fromId, toId) {
+    const ids = Object.keys(graph);
+    if (!ids.includes(fromId) || !ids.includes(toId)) return null;
+    const dist = new Map(ids.map((id) => [id, Infinity]));
+    const prev = new Map();
+    const hops = new Map(ids.map((id) => [id, 0]));
+    dist.set(fromId, 0);
+    const visited = new Set();
+    while (visited.size < ids.length) {
+      let u = null;
+      let best = Infinity;
+      for (const id of ids) {
+        if (!visited.has(id) && dist.get(id) < best) { best = dist.get(id); u = id; }
+      }
+      if (u === null || u === toId) break;
+      visited.add(u);
+      for (const e of graph[u]) {
+        const alt = dist.get(u) + e.km;
+        if (alt < dist.get(e.to)) {
+          dist.set(e.to, alt);
+          prev.set(e.to, { from: u, line: e.line, km: e.km });
+          hops.set(e.to, hops.get(u) + 1);
+        }
+      }
+    }
+    if (!Number.isFinite(dist.get(toId))) return null;
+    const path = [];
+    for (let at = toId; at !== fromId; at = prev.get(at).from) {
+      const p = prev.get(at);
+      path.push({ station: at, from: p.from, line: p.line, km: p.km });
+    }
+    path.reverse();
+    return { km: dist.get(toId), hops: hops.get(toId), path };
+  }
+
+  /**
+   * Choose a route within the cheapest fare bracket that minimises transfers,
+   * then distance. Returns the same shape as shortestPath plus `transfers`,
+   * `shortestKm`, and `fare`. Falls back to the shortest path if no same-fare
+   * alternative exists.
+   */
+  function bestRoute(graph, fromId, toId) {
+    const sp = shortestPath(graph, fromId, toId);
+    if (!sp) return null;
+    const limit = fareZoneLimit(sp.km);
+    const ids = Object.keys(graph);
+    const INF = Infinity;
+    // State: node + incoming line + transfer count. Cost is distance, but the
+    // priority is (transfers, distance), so a 0-transfer 11.17km route beats a
+    // 2-transfer 10.94km route when both cost the same.
+    const dist = new Map();
+    const prev = new Map();
+    const key = (n, line, t) => n + "|" + line + "|" + t;
+    const startKey = key(fromId, "", 0);
+    dist.set(startKey, 0);
+    for (const e of graph[fromId]) {
+      if (e.km > limit) continue;
+      const k = key(e.to, e.line, 0);
+      dist.set(k, e.km);
+      prev.set(k, { from: fromId, line: e.line, km: e.km, prevKey: startKey });
+    }
+    const queue = [];
+    for (const [k, v] of dist) if (k !== startKey) queue.push({ k, t: 0, d: v });
+    while (queue.length) {
+      queue.sort((a, b) => a.t - b.t || a.d - b.d);
+      const cur = queue.shift();
+      const parts = cur.k.split("|");
+      const node = parts[0], line = parts[1], t = Number(parts[2]);
+      if (cur.d > (dist.get(cur.k) ?? INF)) continue;
+      for (const e of graph[node]) {
+        const nt = t + (e.line === line ? 0 : 1);
+        if (nt > 8) continue;
+        const nd = cur.d + e.km;
+        if (nd > limit) continue;
+        const nk = key(e.to, e.line, nt);
+        if (nd < (dist.get(nk) ?? INF)) {
+          dist.set(nk, nd);
+          prev.set(nk, { from: node, line: e.line, km: e.km, prevKey: cur.k });
+          queue.push({ k: nk, t: nt, d: nd });
+        }
+      }
+    }
+    let pick = null;
+    for (const [k, dv] of dist) {
+      const parts = k.split("|");
+      if (parts[0] !== toId) continue;
+      const t = Number(parts[2]);
+      if (!pick || t < pick.t || (t === pick.t && dv < pick.d)) pick = { k, t, d: dv };
+    }
+    if (!pick) return { ...sp, transfers: new Set(sp.path.map((p) => p.line)).size - 1, shortestKm: sp.km, fare: fareForKm(sp.km) };
+    const path = [];
+    for (let k = pick.k; k && k !== startKey; k = prev.get(k)?.prevKey) {
+      const p = prev.get(k);
+      if (!p) break;
+      path.push({ station: k.split("|")[0], from: p.from, line: p.line, km: p.km });
+    }
+    path.reverse();
+    return {
+      km: pick.d, hops: path.length, path, transfers: pick.t,
+      shortestKm: sp.km, fare: fareForKm(pick.d)
+    };
+  }
+
+  /** Build the adjacency map used by shortestPath from the JSON graph. */
+  function buildGraph(data) {
+    const graph = {};
+    for (const s of data.stations) graph[s.id] = [];
+    for (const e of data.edges) {
+      graph[e.a].push({ to: e.b, line: e.line, km: e.km });
+      graph[e.b].push({ to: e.a, line: e.line, km: e.km });
+    }
+    return graph;
+  }
+
+  /**
+   * Month-by-month 满90后9折 simulation. `fares` is the ordered list of fares.
+   * Rule: cumulative spend reaching/exceeding 90元 in a calendar month makes
+   * only SUBSEQUENT rides 9折; the trigger ride is full price; resets monthly.
+   */
+  function simulateDiscount(fares, monthOfRide) {
+    const monthly = new Map();
+    let total = 0;
+    const charges = [];
+    fares.forEach((fare, i) => {
+      const m = monthOfRide(i);
+      const st = monthly.get(m) || { rides: 0, original: 0, paid: 0, discountedRides: 0, firstDiscountIndex: null };
+      const charged = st.original >= DISCOUNT_THRESHOLD ? money(fare * DISCOUNT_RATE) : fare;
+      st.rides++;
+      st.original += fare;
+      st.paid = money(st.paid + charged);
+      if (charged < fare) {
+        st.discountedRides++;
+        if (st.firstDiscountIndex === null) st.firstDiscountIndex = i;
+      }
+      monthly.set(m, st);
+      charges.push(charged);
+      total = money(total + charged);
+    });
+    return { total: money(total), monthly: Object.fromEntries(monthly), charges };
+  }
+
+  /** UTC midnight ms for an ISO date string. */
+  const isoToMs = (s) => {
+    const ms = Date.parse(s + "T00:00:00Z");
+    if (!Number.isFinite(ms)) throw new Error("invalid ISO date: " + s);
+    return ms;
+  };
+  const msToIso = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const DAY_MS = 86400000;
+
+  /**
+   * Best time to buy a 计次票. Validity starts at activation and an unused
+   * package must be activated within 7 自然日 of purchase, so buying on the
+   * activation day itself is optimal — it maximises the 30-day window and
+   * never leaves an idle package. Returns the full purchase/activation window
+   * plus the validity expiry (30 自然日 including the activation day).
+   */
+  function purchaseWindow(activateDate) {
+    const a = isoToMs(activateDate);
+    return {
+      activate: activateDate,
+      bestPurchase: activateDate,
+      earliestPurchase: msToIso(a - (PASS_ACTIVATION_DEADLINE_DAYS - 1) * DAY_MS),
+      latestPurchase: activateDate,
+      expires: msToIso(a + (PASS_VALID_DAYS - 1) * DAY_MS)
+    };
+  }
+
+  /** All official 计次票 tiers, with cost per ride and break-even ride count. */
+  function passEconomics(fare) {
+    return PASSES.map((p) => ({
+      ...p,
+      perRide: money(p.price / p.rides),
+      breakEvenRides: Math.ceil(p.price / fare),
+      savingPerRide: money(fare - p.price / p.rides),
+      validDays: PASS_VALID_DAYS
+    }));
+  }
+
+  /**
+   * Optimal minimal-cost cover of workday rides with official 计次票 packages.
+   * Each package activates on a workday, covers [activation, activation+29
+   * calendar days], holds up to `rides` trips; its rides cannot combine with
+   * the 9折. Only packages that actually save money versus 9折 pay-as-you-go
+   * are kept; the remaining rides use the 满90 discount normally.
+   */
+  function planPasses(workdays, ridesPerDay, fare, tier, discountPlan) {
+    if (!tier) return null;
+    const rides = [];
+    workdays.forEach((day) => {
+      for (let k = 0; k < ridesPerDay; k++) rides.push({ date: day.d, month: day.m });
+    });
+    const dayMs = 86400000;
+    const t = (d) => Date.parse(d + "T00:00:00Z");
+    const ends = workdays.map((w) => t(w.d) + (PASS_VALID_DAYS - 1) * dayMs);
+
+    // dp[i] = minimum remaining cost from workday index i onward.
+    // Approximation: monthly-90元 progress is taken from the all-payg simulation,
+    // so removing pass-covered rides may shift the 9折 trigger slightly.
+    const n = workdays.length;
+    const dp = new Array(n + 1).fill(0);
+    const choice = new Array(n).fill(null);
+    for (let i = n - 1; i >= 0; i--) {
+      // Option A: pay this workday's rides pay-as-you-go, then continue.
+      const dayCost = discountPlan.charges[i * ridesPerDay] !== undefined
+        ? discountPlan.charges.slice(i * ridesPerDay, (i + 1) * ridesPerDay).reduce((a, b) => a + b, 0)
+        : ridesPerDay * fare;
+      let best = money(dayCost + dp[i + 1]);
+      let bestChoice = null;
+      // option B: activate a package today; it covers the next `tier.rides`
+      // rides within its 30-自然日 window.
+      const end = ends[i];
+      const available = [];
+      for (let idx = i * ridesPerDay; idx < rides.length && t(rides[idx].date) <= end; idx++) {
+        available.push(idx);
+      }
+      if (available.length >= tier.rides) {
+        const picks = available.slice(0, tier.rides);
+        const paygForPicks = picks.reduce((s, idx) => s + discountPlan.charges[idx], 0);
+        if (paygForPicks > tier.price) {
+          const lastIdx = picks[picks.length - 1];
+          const lastDayIdx = Math.floor(lastIdx / ridesPerDay);
+          const partial = (lastDayIdx + 1) * ridesPerDay - 1 - lastIdx; // rides later that workday still payg
+          let partialCost = 0;
+          for (let k = lastIdx + 1; k <= partial + lastIdx; k++) partialCost += discountPlan.charges[k];
+          const candidate = tier.price + partialCost + dp[lastDayIdx + 1];
+          if (candidate < best) {
+            best = candidate;
+            bestChoice = { activate: workdays[i].d, picks, endIdx: lastDayIdx + 1 };
+          }
+        }
+      }
+      dp[i] = best;
+      choice[i] = bestChoice;
+    }
+    const chosen = [];
+    const covered = new Set();
+    let i = 0;
+    while (i < n) {
+      const c = choice[i];
+      if (c) {
+        c.picks.forEach((idx) => covered.add(idx));
+        const start = t(c.activate);
+        const win = purchaseWindow(c.activate);
+        chosen.push({
+          activate: c.activate,
+          expires: win.expires,
+          bestPurchase: win.bestPurchase,
+          purchaseWindow: [win.earliestPurchase, win.latestPurchase],
+          rides: tier.rides,
+          price: tier.price
+        });
+        i = c.endIdx;
+      } else i++;
+    }
+    const remaining = rides.filter((r, idx) => !covered.has(idx));
+    const payg = simulateDiscount(remaining.map(() => fare), (idx) => remaining[idx].month);
+    const passCost = chosen.length * tier.price;
+    return {
+      tier,
+      packages: chosen,
+      packageCount: chosen.length,
+      coveredRides: covered.size,
+      _coveredSet: covered,
+      paygCost: payg.total,
+      total: money(passCost + payg.total),
+      paygMonthly: payg.monthly,
+      netVsFullDiscount: money(discountPlan.total - (passCost + payg.total))
+    };
+  }
+
+  /** Per-month cost attribution for every strategy (pass cost → activation month). */
+  function monthlyStrategyCosts(workdays, ridesPerDay, fare, discount, plans) {
+    const months = Array.from({ length: 12 }, (_, i) => ({ m: i + 1, workdays: 0, rides: 0 }));
+    workdays.forEach((w) => {
+      months[w.m - 1].workdays++;
+      months[w.m - 1].rides += ridesPerDay;
+    });
+    // Simulate the pay-as-you-go residual AFTER pass-covered rides are removed:
+    // removing rides changes when each month crosses the 90元 threshold.
+    const plansWithResidual = plans.map((p) => {
+      const residualFares = [];
+      const residualMonths = [];
+      let idx = 0;
+      workdays.forEach((w) => {
+        for (let k = 0; k < ridesPerDay; k++) {
+          if (!p._coveredSet || !p._coveredSet.has(idx)) {
+            residualFares.push(fare);
+            residualMonths.push(w.m);
+          }
+          idx++;
+        }
+      });
+      return { plan: p, residual: simulateDiscount(residualFares, (i) => residualMonths[i]) };
+    });
+    return months.map((row) => {
+      const payg = discount.monthly[row.m] || { paid: 0 };
+      return {
+        ...row,
+        full: money(row.rides * fare),
+        discount: money(payg.paid),
+        plans: plansWithResidual.map(({ plan, residual }) => ({
+          key: plan.tier.key,
+          cost: money(
+            (residual.monthly[row.m] || { paid: 0 }).paid +
+            plan.packages.filter((pk) => Number(pk.activate.slice(5, 7)) === row.m)
+              .reduce((s, pk) => s + pk.price, 0)
+          )
+        }))
+      };
+    });
+  }
+
+  /**
+   * Explain why a pass tier ties with or loses to 满90后9折. Pure data for the UI.
+   * avgDiscounted = 9折后的平均单次成本；maxRidesInWindow = 30个自然日内
+   * 按当前通勤频率最多能坐多少次（决定 60/90 次票是否用得完）。
+   */
+  function strategyDiagnosis(workdays, ridesPerDay, fare, discount, plans) {
+    const rideCount = workdays.length * ridesPerDay;
+    const avgDiscounted = rideCount > 0 ? money(discount.total / rideCount) : fare;
+    let maxRidesInWindow = 0;
+    workdays.forEach((w) => {
+      const start = isoToMs(w.d);
+      const end = start + (PASS_VALID_DAYS - 1) * DAY_MS;
+      let rides = 0;
+      workdays.forEach((x) => {
+        const t = isoToMs(x.d);
+        if (t >= start && t <= end) rides += ridesPerDay;
+      });
+      if (rides > maxRidesInWindow) maxRidesInWindow = rides;
+    });
+    const tiers = PASSES.map((tier) => {
+      const plan = plans.find((p) => p.tier && p.tier.key === tier.key);
+      const perRide = money(tier.price / tier.rides);
+      const saving = plan ? money(discount.total - plan.total) : 0;
+      let status;
+      if (tier.rides > maxRidesInWindow) status = "unused";       // 30天内坐不完
+      else if (perRide > avgDiscounted) status = "worse";         // 单次比9折贵
+      else if (saving <= 0) status = "tie";                        // 有竞争力但本线路没省到
+      else if (saving < fare) status = "marginal";                 // 全年只省个位数
+      else status = "worth";                                       // 明显划算
+      return { key: tier.key, rides: tier.rides, price: tier.price, perRide, saving, status };
+    });
+    return { avgDiscounted: money(avgDiscounted), maxRidesInWindow, tiers };
+  }
+
+  const api = {
+    FARE_STEPS, FARE_BASE, PASSES, PASS_VALID_DAYS, PASS_ACTIVATION_DEADLINE_DAYS,
+    DISCOUNT_THRESHOLD, DISCOUNT_RATE, RIDES_PER_WORKDAY, money, fareForKm, fareZoneLimit,
+    shortestPath, bestRoute, buildGraph, simulateDiscount, purchaseWindow, passEconomics,
+    planPasses, monthlyStrategyCosts, strategyDiagnosis
+  };
+  root.MetroCalc = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+</script>
+<script>window.METRO_DATA = {"meta":{"source":"Shanghai Story Map - Shanghai Metro stations open data (CC0), derived from Wikidata; station sequence and inter-station distances published by the site","sourceUrl":"https://shanghaistorymap.com/api/v1/metro.json","note":"Unified physical stations; one station object per physical station with a lines array. IDs SNNN are stable sequence numbers assigned in first-appearance order across line 1..18 then PJ. Edges are adjacent stations along each line. km values are taken directly from the source's official per-segment distance tables (not haversine); no distance factor applied. Covers lines 1-18 plus PJ (浦江线). Maglev, 金山铁路 and 市域机场线 (Airport Link) are deliberately excluded because they use separate fares. Source snapshot as_of 2026-10-23, feed generated 2026-12-02. Station coordinates are WGS-84 station-centre points from Wikidata.","asOf":"2026-10-23","generated":"2026-12-02T16:39:53.650Z"},"stations":[{"id":"S001","name":"莘庄","lines":["1","5"],"lat":31.11311,"lng":121.38063},{"id":"S002","name":"外环路","lines":["1"],"lat":31.12277,"lng":121.38837},{"id":"S003","name":"莲花路","lines":["1"],"lat":31.1328,"lng":121.3983},{"id":"S004","name":"锦江乐园","lines":["1"],"lat":31.1439,"lng":121.409},{"id":"S005","name":"上海南站","lines":["1","3","15"],"lat":31.1553,"lng":121.426},{"id":"S006","name":"漕宝路","lines":["1","12"],"lat":31.1703,"lng":121.431},{"id":"S007","name":"上海体育馆","lines":["1","4"],"lat":31.1836,"lng":121.432},{"id":"S008","name":"徐家汇","lines":["1","9","11"],"lat":31.1967,"lng":121.4323},{"id":"S009","name":"衡山路","lines":["1"],"lat":31.20638,"lng":121.44194},{"id":"S010","name":"常熟路","lines":["1","7"],"lat":31.21517,"lng":121.44648},{"id":"S011","name":"陕西南路","lines":["1","10","12"],"lat":31.2189,"lng":121.454},{"id":"S012","name":"一大会址·黄陂南路","lines":["1","14"],"lat":31.2246,"lng":121.4687},{"id":"S013","name":"人民广场","lines":["1","2","8"],"lat":31.234,"lng":121.4709},{"id":"S014","name":"新闸路","lines":["1"],"lat":31.2406,"lng":121.463},{"id":"S015","name":"汉中路","lines":["1","12","13"],"lat":31.24265,"lng":121.45446},{"id":"S016","name":"上海火车站","lines":["1","3","4"],"lat":31.25,"lng":121.450556},{"id":"S017","name":"中山北路","lines":["1"],"lat":31.2611,"lng":121.454},{"id":"S018","name":"延长路","lines":["1"],"lat":31.2732,"lng":121.4507},{"id":"S019","name":"上海马戏城","lines":["1"],"lat":31.2818,"lng":121.4472},{"id":"S020","name":"汶水路","lines":["1"],"lat":31.2942,"lng":121.446},{"id":"S021","name":"彭浦新村","lines":["1"],"lat":31.30749,"lng":121.44394},{"id":"S022","name":"共康路","lines":["1"],"lat":31.3207,"lng":121.4424},{"id":"S023","name":"通河新村","lines":["1"],"lat":31.3317,"lng":121.437},{"id":"S024","name":"呼兰路","lines":["1","18"],"lat":31.3417,"lng":121.433},{"id":"S025","name":"共富新村","lines":["1"],"lat":31.35694,"lng":121.42944},{"id":"S026","name":"宝安公路","lines":["1"],"lat":31.3713,"lng":121.4262},{"id":"S027","name":"友谊西路","lines":["1"],"lat":31.383,"lng":121.4233},{"id":"S028","name":"富锦路","lines":["1"],"lat":31.3941,"lng":121.41993},{"id":"S029","name":"蟠祥路·国家会计学院","lines":["2"],"lat":31.1834,"lng":121.2817},{"id":"S030","name":"国家会展中心","lines":["2"],"lat":31.19105,"lng":121.29614},{"id":"S031","name":"虹桥火车站","lines":["2","10","17"],"lat":31.196139,"lng":121.314889},{"id":"S032","name":"虹桥2号航站楼","lines":["2","10"],"lat":31.1969,"lng":121.326},{"id":"S033","name":"淞虹路","lines":["2"],"lat":31.21998,"lng":121.3558},{"id":"S034","name":"北新泾","lines":["2"],"lat":31.2184,"lng":121.36908},{"id":"S035","name":"威宁路","lines":["2"],"lat":31.2167,"lng":121.381},{"id":"S036","name":"娄山关路","lines":["2","15"],"lat":31.2129,"lng":121.3995},{"id":"S037","name":"中山公园","lines":["2","3","4"],"lat":31.2197,"lng":121.411},{"id":"S038","name":"江苏路","lines":["2","11"],"lat":31.2217,"lng":121.427},{"id":"S039","name":"静安寺","lines":["2","7","14"],"lat":31.225,"lng":121.442},{"id":"S040","name":"南京西路","lines":["2","12","13"],"lat":31.23181,"lng":121.45601},{"id":"S042","name":"南京东路","lines":["2","10"],"lat":31.239722,"lng":121.479722},{"id":"S043","name":"陆家嘴","lines":["2","14"],"lat":31.2397,"lng":121.497},{"id":"S044","name":"浦东南路","lines":["2"],"lat":31.2358,"lng":121.51},{"id":"S045","name":"世纪大道","lines":["2","4","6","9"],"lat":31.23078,"lng":121.52274},{"id":"S046","name":"上海科技馆","lines":["2"],"lat":31.2217,"lng":121.539},{"id":"S047","name":"世纪公园","lines":["2"],"lat":31.2113,"lng":121.5466},{"id":"S048","name":"龙阳路","lines":["2","7","16","18"],"lat":31.2053,"lng":121.554},{"id":"S049","name":"张江高科","lines":["2"],"lat":31.20399,"lng":121.58335},{"id":"S050","name":"金科路","lines":["2"],"lat":31.2064,"lng":121.597},{"id":"S051","name":"广兰路","lines":["2"],"lat":31.2131,"lng":121.619},{"id":"S052","name":"唐镇","lines":["2"],"lat":31.2161,"lng":121.652},{"id":"S053","name":"创新中路","lines":["2"],"lat":31.2156,"lng":121.669},{"id":"S054","name":"华夏东路","lines":["2"],"lat":31.1989,"lng":121.677},{"id":"S055","name":"川沙","lines":["2"],"lat":31.1883,"lng":121.693},{"id":"S056","name":"凌空路","lines":["2"],"lat":31.1944,"lng":121.719},{"id":"S057","name":"远东大道","lines":["2"],"lat":31.20144,"lng":121.75094},{"id":"S058","name":"海天三路","lines":["2"],"lat":31.1703,"lng":121.793},{"id":"S059","name":"浦东1号2号航站楼","lines":["2"],"lat":31.1539,"lng":121.801},{"id":"S061","name":"石龙路","lines":["3"],"lat":31.16,"lng":121.438},{"id":"S062","name":"龙漕路","lines":["3","12"],"lat":31.1714,"lng":121.439},{"id":"S063","name":"漕溪路","lines":["3"],"lat":31.1786,"lng":121.433},{"id":"S064","name":"宜山路","lines":["3","4","9"],"lat":31.1886,"lng":121.422},{"id":"S065","name":"虹桥路","lines":["3","4","10"],"lat":31.1994,"lng":121.416},{"id":"S066","name":"延安西路","lines":["3","4"],"lat":31.2114,"lng":121.412},{"id":"S068","name":"金沙江路","lines":["3","4","13"],"lat":31.2342,"lng":121.408},{"id":"S069","name":"曹杨路","lines":["3","4","11","14"],"lat":31.2411,"lng":121.413},{"id":"S070","name":"镇坪路","lines":["3","4","7"],"lat":31.248333,"lng":121.425},{"id":"S071","name":"中潭路","lines":["3","4"],"lat":31.2564,"lng":121.436},{"id":"S073","name":"宝山路","lines":["3","4"],"lat":31.25344,"lng":121.47177},{"id":"S074","name":"东宝兴路","lines":["3"],"lat":31.2614,"lng":121.476},{"id":"S075","name":"虹口足球场","lines":["3","8"],"lat":31.2728,"lng":121.474},{"id":"S076","name":"赤峰路","lines":["3"],"lat":31.2828,"lng":121.478},{"id":"S077","name":"大柏树","lines":["3"],"lat":31.2911,"lng":121.479},{"id":"S078","name":"江湾镇","lines":["3"],"lat":31.30749,"lng":121.480596},{"id":"S079","name":"殷高西路","lines":["3"],"lat":31.3236,"lng":121.479},{"id":"S080","name":"长江南路","lines":["3","18"],"lat":31.3333,"lng":121.486},{"id":"S081","name":"淞发路","lines":["3"],"lat":31.34711,"lng":121.496},{"id":"S082","name":"张华浜","lines":["3"],"lat":31.35997,"lng":121.49422},{"id":"S083","name":"淞滨路","lines":["3"],"lat":31.37286,"lng":121.48833},{"id":"S084","name":"水产路","lines":["3"],"lat":31.38317,"lng":121.48372},{"id":"S085","name":"宝杨路","lines":["3"],"lat":31.39722,"lng":121.475},{"id":"S086","name":"友谊路","lines":["3"],"lat":31.40583,"lng":121.47139},{"id":"S087","name":"铁力路","lines":["3"],"lat":31.4099,"lng":121.4565},{"id":"S088","name":"江杨北路","lines":["3"],"lat":31.40964,"lng":121.43519},{"id":"S099","name":"海伦路","lines":["4","10"],"lat":31.26096,"lng":121.48532},{"id":"S100","name":"临平路","lines":["4"],"lat":31.26297,"lng":121.49636},{"id":"S101","name":"大连路","lines":["4","12"],"lat":31.26014,"lng":121.50864},{"id":"S102","name":"杨树浦路","lines":["4"],"lat":31.2541,"lng":121.5125},{"id":"S103","name":"浦东大道","lines":["4","14"],"lat":31.2419,"lng":121.515},{"id":"S105","name":"向城路","lines":["4"],"lat":31.2246,"lng":121.5278},{"id":"S106","name":"蓝村路","lines":["4","6"],"lat":31.21376,"lng":121.52381},{"id":"S107","name":"塘桥","lines":["4"],"lat":31.2117,"lng":121.51435},{"id":"S108","name":"南浦大桥","lines":["4"],"lat":31.21039,"lng":121.49502},{"id":"S109","name":"西藏南路","lines":["4","8"],"lat":31.2038,"lng":121.485},{"id":"S110","name":"鲁班路","lines":["4"],"lat":31.2014,"lng":121.471},{"id":"S111","name":"大木桥路","lines":["4","12"],"lat":31.1958,"lng":121.459},{"id":"S112","name":"东安路","lines":["4","7"],"lat":31.1925,"lng":121.45},{"id":"S113","name":"上海体育场","lines":["4"],"lat":31.18759,"lng":121.43908},{"id":"S116","name":"春申路","lines":["5"],"lat":31.10013,"lng":121.38116},{"id":"S117","name":"银都路","lines":["5"],"lat":31.0911,"lng":121.385},{"id":"S118","name":"颛桥","lines":["5"],"lat":31.0686,"lng":121.397},{"id":"S119","name":"北桥","lines":["5"],"lat":31.0469,"lng":121.405},{"id":"S120","name":"剑川路","lines":["5"],"lat":31.0281,"lng":121.412},{"id":"S121","name":"东川路","lines":["5"],"lat":31.02,"lng":121.415},{"id":"S122","name":"江川路","lines":["5"],"lat":31.007285,"lng":121.418883},{"id":"S123","name":"西渡","lines":["5"],"lat":30.99105,"lng":121.427932},{"id":"S124","name":"萧塘","lines":["5"],"lat":30.967986,"lng":121.437297},{"id":"S125","name":"奉浦大道","lines":["5"],"lat":30.944055,"lng":121.444405},{"id":"S126","name":"环城东路","lines":["5"],"lat":30.933035,"lng":121.458852},{"id":"S127","name":"望园路","lines":["5"],"lat":30.93419,"lng":121.478341},{"id":"S128","name":"金海湖","lines":["5"],"lat":30.931641,"lng":121.487621},{"id":"S129","name":"奉贤新城","lines":["5"],"lat":30.919027,"lng":121.490876},{"id":"S137","name":"金平路","lines":["5"],"lat":31.0131,"lng":121.405},{"id":"S138","name":"华宁路","lines":["5"],"lat":31.0092,"lng":121.39},{"id":"S139","name":"文井路","lines":["5"],"lat":31.0053,"lng":121.376},{"id":"S140","name":"闵行开发区","lines":["5"],"lat":31.0025,"lng":121.365},{"id":"S141","name":"港城路","lines":["6","10"],"lat":31.355,"lng":121.57},{"id":"S142","name":"外高桥保税区北","lines":["6"],"lat":31.3497,"lng":121.583},{"id":"S143","name":"航津路","lines":["6"],"lat":31.3372,"lng":121.59},{"id":"S144","name":"外高桥保税区南","lines":["6"],"lat":31.3236,"lng":121.598},{"id":"S145","name":"洲海路","lines":["6"],"lat":31.3144,"lng":121.585},{"id":"S146","name":"五洲大道","lines":["6"],"lat":31.3047,"lng":121.585},{"id":"S147","name":"东靖路","lines":["6"],"lat":31.2928,"lng":121.584},{"id":"S148","name":"巨峰路","lines":["6","12"],"lat":31.282625,"lng":121.5847},{"id":"S149","name":"五莲路","lines":["6"],"lat":31.27416,"lng":121.58377},{"id":"S150","name":"博兴路","lines":["6"],"lat":31.2656,"lng":121.582},{"id":"S151","name":"金桥路","lines":["6"],"lat":31.2592,"lng":121.577},{"id":"S152","name":"云山路","lines":["6","14"],"lat":31.2524,"lng":121.5682},{"id":"S153","name":"德平路","lines":["6"],"lat":31.24749,"lng":121.55993},{"id":"S154","name":"北洋泾路","lines":["6"],"lat":31.24117,"lng":121.5478},{"id":"S155","name":"民生路","lines":["6","18"],"lat":31.2383,"lng":121.54028},{"id":"S156","name":"源深体育中心","lines":["6"],"lat":31.2351,"lng":121.5301},{"id":"S158","name":"浦电路","lines":["6"],"lat":31.221667,"lng":121.524722},{"id":"S160","name":"上海儿童医学中心","lines":["6"],"lat":31.2054,"lng":121.5189},{"id":"S161","name":"临沂新村","lines":["6"],"lat":31.194722,"lng":121.511667},{"id":"S162","name":"高科西路","lines":["6","7"],"lat":31.1872,"lng":121.505},{"id":"S163","name":"东明路","lines":["6","13"],"lat":31.174722,"lng":121.506667},{"id":"S164","name":"高青路","lines":["6"],"lat":31.16148,"lng":121.5113},{"id":"S165","name":"华夏西路","lines":["6"],"lat":31.152,"lng":121.5104},{"id":"S166","name":"上南路","lines":["6"],"lat":31.150833,"lng":121.501944},{"id":"S167","name":"灵岩南路","lines":["6"],"lat":31.1507,"lng":121.4908},{"id":"S168","name":"东方体育中心","lines":["6","8","11"],"lat":31.155339,"lng":121.475789},{"id":"S169","name":"美兰湖","lines":["7"],"lat":31.4036,"lng":121.345},{"id":"S170","name":"罗南新村","lines":["7"],"lat":31.3906,"lng":121.353},{"id":"S171","name":"潘广路","lines":["7"],"lat":31.3653,"lng":121.351},{"id":"S172","name":"刘行","lines":["7"],"lat":31.358889,"lng":121.357778},{"id":"S173","name":"顾村公园","lines":["7","15"],"lat":31.34617,"lng":121.36856},{"id":"S174","name":"祁华路","lines":["7"],"lat":31.32395,"lng":121.36907},{"id":"S175","name":"上海大学","lines":["7"],"lat":31.3219,"lng":121.382},{"id":"S176","name":"南陈路","lines":["7"],"lat":31.32333,"lng":121.39306},{"id":"S177","name":"上大路","lines":["7"],"lat":31.3153,"lng":121.404},{"id":"S178","name":"场中路","lines":["7"],"lat":31.305,"lng":121.408333},{"id":"S179","name":"大场镇","lines":["7"],"lat":31.295,"lng":121.411389},{"id":"S180","name":"行知路","lines":["7"],"lat":31.2861,"lng":121.417},{"id":"S181","name":"大华三路","lines":["7"],"lat":31.2764,"lng":121.418},{"id":"S182","name":"新村路","lines":["7"],"lat":31.2658,"lng":121.418},{"id":"S183","name":"岚皋路","lines":["7"],"lat":31.258333,"lng":121.416944},{"id":"S185","name":"长寿路","lines":["7","13"],"lat":31.241944,"lng":121.433333},{"id":"S186","name":"昌平路","lines":["7"],"lat":31.236389,"lng":121.437222},{"id":"S189","name":"肇嘉浜路","lines":["7","9"],"lat":31.20143,"lng":121.44584},{"id":"S191","name":"龙华中路","lines":["7","12"],"lat":31.185,"lng":121.453},{"id":"S192","name":"后滩","lines":["7"],"lat":31.1742,"lng":121.469},{"id":"S193","name":"长清路","lines":["7","13"],"lat":31.1772,"lng":121.483},{"id":"S194","name":"耀华路","lines":["7","8"],"lat":31.18052,"lng":121.49018},{"id":"S195","name":"云台路","lines":["7"],"lat":31.18428,"lng":121.49601},{"id":"S197","name":"杨高南路","lines":["7"],"lat":31.19,"lng":121.518611},{"id":"S198","name":"锦绣路","lines":["7"],"lat":31.1897,"lng":121.5347},{"id":"S199","name":"芳华路","lines":["7"],"lat":31.195556,"lng":121.545833},{"id":"S201","name":"花木路","lines":["7"],"lat":31.212222,"lng":121.558611},{"id":"S202","name":"市光路","lines":["8"],"lat":31.32479,"lng":121.52763},{"id":"S203","name":"嫩江路","lines":["8"],"lat":31.31678,"lng":121.52767},{"id":"S204","name":"翔殷路","lines":["8"],"lat":31.30712,"lng":121.52761},{"id":"S205","name":"黄兴公园","lines":["8"],"lat":31.2975,"lng":121.529},{"id":"S206","name":"延吉中路","lines":["8"],"lat":31.2897,"lng":121.531},{"id":"S207","name":"黄兴路","lines":["8"],"lat":31.2811,"lng":121.524},{"id":"S208","name":"江浦路","lines":["8","18"],"lat":31.277,"lng":121.5142},{"id":"S209","name":"鞍山新村","lines":["8"],"lat":31.27526,"lng":121.50516},{"id":"S210","name":"四平路","lines":["8","10"],"lat":31.2769,"lng":121.497},{"id":"S211","name":"曲阳路","lines":["8"],"lat":31.2784,"lng":121.486},{"id":"S213","name":"西藏北路","lines":["8"],"lat":31.2655,"lng":121.4645},{"id":"S214","name":"中兴路","lines":["8"],"lat":31.25507,"lng":121.46435},{"id":"S215","name":"曲阜路","lines":["8","12"],"lat":31.24437,"lng":121.46697},{"id":"S217","name":"大世界","lines":["8","14"],"lat":31.22911,"lng":121.47482},{"id":"S218","name":"老西门","lines":["8","10"],"lat":31.22084,"lng":121.47843},{"id":"S219","name":"陆家浜路","lines":["8","9"],"lat":31.21385,"lng":121.48147},{"id":"S221","name":"中华艺术宫","lines":["8"],"lat":31.1871,"lng":121.4893},{"id":"S223","name":"成山路","lines":["8","13"],"lat":31.172778,"lng":121.491667},{"id":"S224","name":"杨思","lines":["8"],"lat":31.163056,"lng":121.488889},{"id":"S226","name":"凌兆新村","lines":["8"],"lat":31.1425,"lng":121.485},{"id":"S227","name":"芦恒路","lines":["8"],"lat":31.12,"lng":121.494},{"id":"S228","name":"浦江镇","lines":["8"],"lat":31.0983,"lng":121.502},{"id":"S229","name":"江月路","lines":["8"],"lat":31.0861,"lng":121.504},{"id":"S230","name":"联航路","lines":["8"],"lat":31.0756,"lng":121.506},{"id":"S231","name":"沈杜公路","lines":["PJ","8"],"lat":31.06349,"lng":121.50784},{"id":"S232","name":"上海松江站","lines":["9"],"lat":30.986935,"lng":121.226362},{"id":"S233","name":"醉白池","lines":["9"],"lat":31.001,"lng":121.229},{"id":"S234","name":"松江体育中心","lines":["9"],"lat":31.01799,"lng":121.22624},{"id":"S235","name":"松江新城","lines":["9"],"lat":31.032778,"lng":121.226111},{"id":"S236","name":"松江大学城","lines":["9"],"lat":31.056389,"lng":121.228611},{"id":"S237","name":"洞泾","lines":["9"],"lat":31.08654,"lng":121.22604},{"id":"S238","name":"佘山","lines":["9"],"lat":31.10642,"lng":121.22533},{"id":"S239","name":"泗泾","lines":["9"],"lat":31.12039,"lng":121.2559},{"id":"S240","name":"九亭","lines":["9"],"lat":31.1394,"lng":121.314},{"id":"S241","name":"中春路","lines":["9"],"lat":31.1509,"lng":121.3321},{"id":"S242","name":"七宝","lines":["9"],"lat":31.1569,"lng":121.343},{"id":"S243","name":"星中路","lines":["9"],"lat":31.1603,"lng":121.364},{"id":"S244","name":"合川路","lines":["9"],"lat":31.1686,"lng":121.379},{"id":"S245","name":"漕河泾开发区","lines":["9"],"lat":31.1728,"lng":121.393},{"id":"S246","name":"桂林路","lines":["9","15"],"lat":31.1767,"lng":121.412},{"id":"S250","name":"嘉善路","lines":["9","12"],"lat":31.20461,"lng":121.45636},{"id":"S251","name":"打浦桥","lines":["9"],"lat":31.2075,"lng":121.463889},{"id":"S252","name":"马当路","lines":["9","13"],"lat":31.2114,"lng":121.472},{"id":"S254","name":"小南门","lines":["9"],"lat":31.2192,"lng":121.494},{"id":"S255","name":"商城路","lines":["9"],"lat":31.23251,"lng":121.51205},{"id":"S257","name":"杨高中路","lines":["9","18"],"lat":31.229722,"lng":121.544444},{"id":"S258","name":"芳甸路","lines":["9"],"lat":31.233944,"lng":121.554306},{"id":"S259","name":"蓝天路","lines":["9","14"],"lat":31.2431,"lng":121.5736},{"id":"S260","name":"台儿庄路","lines":["9"],"lat":31.255058,"lng":121.593795},{"id":"S261","name":"金桥","lines":["9"],"lat":31.263056,"lng":121.606716},{"id":"S262","name":"金吉路","lines":["9"],"lat":31.266499,"lng":121.624716},{"id":"S263","name":"金海路","lines":["9","12"],"lat":31.265414,"lng":121.63438},{"id":"S264","name":"顾唐路","lines":["9"],"lat":31.268179,"lng":121.652136},{"id":"S265","name":"民雷路","lines":["9"],"lat":31.27049,"lng":121.663841},{"id":"S266","name":"曹路","lines":["9"],"lat":31.273402,"lng":121.67867},{"id":"S269","name":"虹桥1号航站楼","lines":["10"],"lat":31.1933,"lng":121.342},{"id":"S270","name":"上海动物园","lines":["10"],"lat":31.192222,"lng":121.363056},{"id":"S271","name":"龙溪路","lines":["10"],"lat":31.195833,"lng":121.375},{"id":"S272","name":"水城路","lines":["10"],"lat":31.201111,"lng":121.386944},{"id":"S273","name":"伊犁路","lines":["10"],"lat":31.2009,"lng":121.3992},{"id":"S274","name":"宋园路","lines":["10"],"lat":31.198333,"lng":121.407222},{"id":"S276","name":"交通大学","lines":["10","11"],"lat":31.2039,"lng":121.43},{"id":"S277","name":"上海图书馆","lines":["10"],"lat":31.21,"lng":121.43965},{"id":"S279","name":"一大会址·新天地","lines":["10","13"],"lat":31.218139,"lng":121.470444},{"id":"S281","name":"豫园","lines":["10","14"],"lat":31.229784,"lng":121.48263},{"id":"S283","name":"天潼路","lines":["10","12"],"lat":31.24575,"lng":121.4778},{"id":"S284","name":"四川北路","lines":["10"],"lat":31.253722,"lng":121.479472},{"id":"S286","name":"邮电新村","lines":["10"],"lat":31.27037,"lng":121.48975},{"id":"S288","name":"同济大学","lines":["10"],"lat":31.28439,"lng":121.50209},{"id":"S289","name":"国权路","lines":["10","18"],"lat":31.291389,"lng":121.505556},{"id":"S290","name":"五角场","lines":["10"],"lat":31.29974,"lng":121.51006},{"id":"S291","name":"江湾体育场","lines":["10"],"lat":31.3051,"lng":121.5096},{"id":"S292","name":"三门路","lines":["10"],"lat":31.3152,"lng":121.5038},{"id":"S293","name":"殷高东路","lines":["10"],"lat":31.3236,"lng":121.502},{"id":"S294","name":"新江湾城","lines":["10"],"lat":31.3303,"lng":121.502},{"id":"S295","name":"国帆路","lines":["10"],"lat":31.3416,"lng":121.5088},{"id":"S296","name":"双江路","lines":["10"],"lat":31.355636,"lng":121.535229},{"id":"S297","name":"高桥西","lines":["10"],"lat":31.35358,"lng":121.545039},{"id":"S298","name":"高桥","lines":["10"],"lat":31.354714,"lng":121.558645},{"id":"S300","name":"基隆路","lines":["10"],"lat":31.35358,"lng":121.586101},{"id":"S301","name":"航中路","lines":["10"],"lat":31.166944,"lng":121.349167},{"id":"S302","name":"紫藤路","lines":["10"],"lat":31.1711,"lng":121.359},{"id":"S303","name":"龙柏新村","lines":["10"],"lat":31.17913,"lng":121.3658},{"id":"S328","name":"嘉定北","lines":["11"],"lat":31.39345,"lng":121.23286},{"id":"S329","name":"嘉定西","lines":["11"],"lat":31.3789,"lng":121.223},{"id":"S330","name":"白银路","lines":["11"],"lat":31.346944,"lng":121.240556},{"id":"S331","name":"嘉定新城","lines":["11"],"lat":31.332085,"lng":121.249945},{"id":"S332","name":"马陆","lines":["11"],"lat":31.32161,"lng":121.27242},{"id":"S333","name":"陈翔公路","lines":["11"],"lat":31.3084,"lng":121.3022},{"id":"S334","name":"南翔","lines":["11"],"lat":31.29886,"lng":121.3186},{"id":"S335","name":"桃浦新村","lines":["11"],"lat":31.2825,"lng":121.352},{"id":"S336","name":"武威路","lines":["11"],"lat":31.2778,"lng":121.36},{"id":"S337","name":"祁连山路","lines":["11"],"lat":31.2734,"lng":121.37222},{"id":"S338","name":"李子园","lines":["11"],"lat":31.27072,"lng":121.38549},{"id":"S339","name":"上海西站","lines":["11","15"],"lat":31.2653,"lng":121.396},{"id":"S340","name":"真如","lines":["11","14"],"lat":31.25269,"lng":121.4026},{"id":"S341","name":"枫桥路","lines":["11"],"lat":31.24434,"lng":121.40572},{"id":"S343","name":"隆德路","lines":["11","13"],"lat":31.23239,"lng":121.41897},{"id":"S347","name":"上海游泳馆","lines":["11"],"lat":31.181389,"lng":121.436667},{"id":"S348","name":"龙华","lines":["11","12"],"lat":31.174722,"lng":121.448611},{"id":"S349","name":"云锦路","lines":["11"],"lat":31.169444,"lng":121.453889},{"id":"S350","name":"龙耀路","lines":["11"],"lat":31.161667,"lng":121.455278},{"id":"S352","name":"三林","lines":["11"],"lat":31.1454,"lng":121.507928},{"id":"S353","name":"三林东","lines":["11"],"lat":31.148615,"lng":121.51876},{"id":"S354","name":"浦三路","lines":["11"],"lat":31.152943,"lng":121.534505},{"id":"S355","name":"康恒路","lines":["11"],"lat":31.156389,"lng":121.549167},{"id":"S356","name":"御桥","lines":["11","18"],"lat":31.16052,"lng":121.56743},{"id":"S357","name":"罗山路","lines":["11","16"],"lat":31.15556,"lng":121.58895},{"id":"S358","name":"秀沿路","lines":["11"],"lat":31.14034,"lng":121.59421},{"id":"S359","name":"康新公路","lines":["11"],"lat":31.13268,"lng":121.61313},{"id":"S360","name":"迪士尼","lines":["11"],"lat":31.143429,"lng":121.663737},{"id":"S361","name":"花桥","lines":["11"],"lat":31.3006,"lng":121.09975},{"id":"S362","name":"光明路","lines":["11"],"lat":31.29808,"lng":121.11255},{"id":"S363","name":"兆丰路","lines":["11"],"lat":31.29088,"lng":121.14545},{"id":"S364","name":"安亭","lines":["11"],"lat":31.290278,"lng":121.156944},{"id":"S365","name":"上海汽车城","lines":["11"],"lat":31.287269,"lng":121.176185},{"id":"S366","name":"昌吉东路","lines":["11"],"lat":31.295519,"lng":121.195935},{"id":"S367","name":"上海赛车场","lines":["11"],"lat":31.333792,"lng":121.221605},{"id":"S398","name":"七莘路","lines":["12"],"lat":31.1338,"lng":121.3584},{"id":"S399","name":"虹莘路","lines":["12"],"lat":31.139722,"lng":121.376111},{"id":"S400","name":"顾戴路","lines":["12"],"lat":31.142778,"lng":121.3875},{"id":"S401","name":"东兰路","lines":["12"],"lat":31.1575,"lng":121.387222},{"id":"S402","name":"虹梅路","lines":["12"],"lat":31.1626,"lng":121.3944},{"id":"S403","name":"虹漕路","lines":["12"],"lat":31.165833,"lng":121.405833},{"id":"S404","name":"桂林公园","lines":["12","15"],"lat":31.16898,"lng":121.41498},{"id":"S416","name":"国际客运中心","lines":["12"],"lat":31.251944,"lng":121.493611},{"id":"S417","name":"提篮桥","lines":["12"],"lat":31.25556,"lng":121.50234},{"id":"S419","name":"江浦公园","lines":["12","18"],"lat":31.26664,"lng":121.51933},{"id":"S420","name":"宁国路","lines":["12"],"lat":31.27073,"lng":121.52818},{"id":"S421","name":"隆昌路","lines":["12"],"lat":31.27726,"lng":121.54039},{"id":"S422","name":"爱国路","lines":["12"],"lat":31.28197,"lng":121.54832},{"id":"S423","name":"复兴岛","lines":["12"],"lat":31.282987,"lng":121.55704},{"id":"S424","name":"东陆路","lines":["12"],"lat":31.28469,"lng":121.57505},{"id":"S426","name":"杨高北路","lines":["12"],"lat":31.28222,"lng":121.5985},{"id":"S427","name":"金京路","lines":["12"],"lat":31.28199,"lng":121.61115},{"id":"S428","name":"申江路","lines":["12"],"lat":31.282309,"lng":121.622535},{"id":"S430","name":"金运路","lines":["13"],"lat":31.243025,"lng":121.315},{"id":"S431","name":"金沙江西路","lines":["13"],"lat":31.2431,"lng":121.331},{"id":"S432","name":"丰庄","lines":["13"],"lat":31.243447,"lng":121.351047},{"id":"S433","name":"祁连山南路","lines":["13"],"lat":31.23951,"lng":121.362705},{"id":"S434","name":"真北路","lines":["13"],"lat":31.23402,"lng":121.37756},{"id":"S435","name":"大渡河路","lines":["13","15"],"lat":31.23362,"lng":121.38961},{"id":"S438","name":"武宁路","lines":["13","14"],"lat":31.235833,"lng":121.425833},{"id":"S440","name":"江宁路","lines":["13"],"lat":31.246111,"lng":121.44},{"id":"S442","name":"自然博物馆","lines":["13"],"lat":31.2382,"lng":121.4578},{"id":"S444","name":"淮海中路","lines":["13"],"lat":31.221944,"lng":121.459722},{"id":"S447","name":"世博会博物馆","lines":["13"],"lat":31.19924,"lng":121.47711},{"id":"S448","name":"世博大道","lines":["13"],"lat":31.185,"lng":121.479167},{"id":"S452","name":"华鹏路","lines":["13"],"lat":31.178333,"lng":121.522222},{"id":"S453","name":"下南路","lines":["13"],"lat":31.181389,"lng":121.536111},{"id":"S454","name":"北蔡","lines":["13"],"lat":31.182222,"lng":121.547778},{"id":"S455","name":"陈春路","lines":["13"],"lat":31.177,"lng":121.5538},{"id":"S456","name":"莲溪路","lines":["13","18"],"lat":31.171111,"lng":121.561944},{"id":"S457","name":"华夏中路","lines":["13","16"],"lat":31.176667,"lng":121.576667},{"id":"S458","name":"中科路","lines":["13"],"lat":31.181111,"lng":121.597778},{"id":"S459","name":"学林路","lines":["13"],"lat":31.185556,"lng":121.61},{"id":"S460","name":"张江路","lines":["13"],"lat":31.191389,"lng":121.625},{"id":"S461","name":"封浜","lines":["14"],"lat":31.269679,"lng":121.29158},{"id":"S462","name":"乐秀路","lines":["14"],"lat":31.26727,"lng":121.309629},{"id":"S463","name":"临洮路","lines":["14"],"lat":31.265024,"lng":121.326354},{"id":"S464","name":"嘉怡路","lines":["14"],"lat":31.261056,"lng":121.341472},{"id":"S465","name":"定边路","lines":["14"],"lat":31.258135,"lng":121.356775},{"id":"S466","name":"真新新村","lines":["14"],"lat":31.257192,"lng":121.367705},{"id":"S467","name":"真光路","lines":["14"],"lat":31.255082,"lng":121.379835},{"id":"S468","name":"铜川路","lines":["14","15"],"lat":31.253415,"lng":121.392717},{"id":"S470","name":"中宁路","lines":["14"],"lat":31.247343,"lng":121.408965},{"id":"S473","name":"武定路","lines":["14"],"lat":31.22892,"lng":121.431989},{"id":"S479","name":"浦东南路","lines":["14"],"lat":31.240311,"lng":121.506891},{"id":"S481","name":"源深路","lines":["14"],"lat":31.24309,"lng":121.524856},{"id":"S482","name":"昌邑路","lines":["14","18"],"lat":31.246,"lng":121.5357},{"id":"S483","name":"歇浦路","lines":["14"],"lat":31.252112,"lng":121.546284},{"id":"S486","name":"黄杨路","lines":["14"],"lat":31.236146,"lng":121.586886},{"id":"S487","name":"云顺路","lines":["14"],"lat":31.238939,"lng":121.595389},{"id":"S488","name":"浦东足球场","lines":["14"],"lat":31.243731,"lng":121.61072},{"id":"S489","name":"金粤路","lines":["14"],"lat":31.244263,"lng":121.623761},{"id":"S490","name":"桂桥路","lines":["14"],"lat":31.254027,"lng":121.630789},{"id":"S492","name":"锦秋路","lines":["15"],"lat":31.32265,"lng":121.37729},{"id":"S493","name":"丰翔路","lines":["15"],"lat":31.3102,"lng":121.37623},{"id":"S494","name":"南大路","lines":["15"],"lat":31.30045,"lng":121.3756},{"id":"S495","name":"祁安路","lines":["15"],"lat":31.29341,"lng":121.38026},{"id":"S496","name":"古浪路","lines":["15"],"lat":31.2854,"lng":121.38743},{"id":"S497","name":"武威东路","lines":["15"],"lat":31.2773,"lng":121.3875},{"id":"S500","name":"梅岭北路","lines":["15"],"lat":31.24574,"lng":121.3921},{"id":"S502","name":"长风公园","lines":["15"],"lat":31.227681,"lng":121.3915},{"id":"S504","name":"红宝石路","lines":["15"],"lat":31.2008,"lng":121.3936},{"id":"S505","name":"姚虹路","lines":["15"],"lat":31.19334,"lng":121.40145},{"id":"S506","name":"吴中路","lines":["15"],"lat":31.1863,"lng":121.4093},{"id":"S510","name":"华东理工大学","lines":["15"],"lat":31.1447,"lng":121.4244},{"id":"S511","name":"罗秀路","lines":["15"],"lat":31.13357,"lng":121.43126},{"id":"S512","name":"朱梅路","lines":["15"],"lat":31.1261,"lng":121.4332},{"id":"S513","name":"景洪路","lines":["15"],"lat":31.114222,"lng":121.435782},{"id":"S514","name":"虹梅南路","lines":["15"],"lat":31.105668,"lng":121.428407},{"id":"S515","name":"景西路","lines":["15"],"lat":31.101683,"lng":121.414757},{"id":"S516","name":"曙建路","lines":["15"],"lat":31.092729,"lng":121.413081},{"id":"S517","name":"双柏路","lines":["15"],"lat":31.084588,"lng":121.417453},{"id":"S518","name":"元江路","lines":["15"],"lat":31.065199,"lng":121.427055},{"id":"S519","name":"永德路","lines":["15"],"lat":31.040998,"lng":121.438708},{"id":"S520","name":"紫竹高新区","lines":["15"],"lat":31.02588,"lng":121.44632},{"id":"S524","name":"周浦东","lines":["16"],"lat":31.11227,"lng":121.60273},{"id":"S525","name":"鹤沙航城","lines":["16"],"lat":31.0799,"lng":121.60709},{"id":"S526","name":"航头东","lines":["16"],"lat":31.057153,"lng":121.613229},{"id":"S527","name":"新场","lines":["16"],"lat":31.04779,"lng":121.64484},{"id":"S528","name":"野生动物园","lines":["16"],"lat":31.0524,"lng":121.6948},{"id":"S529","name":"惠南","lines":["16"],"lat":31.05599,"lng":121.757311},{"id":"S530","name":"惠南东","lines":["16"],"lat":31.028619,"lng":121.789445},{"id":"S531","name":"书院","lines":["16"],"lat":30.96156,"lng":121.8464},{"id":"S532","name":"临港大道","lines":["16"],"lat":30.92591,"lng":121.90668},{"id":"S533","name":"滴水湖","lines":["16"],"lat":30.90943,"lng":121.92564},{"id":"S535","name":"国家会展中心","lines":["17"],"lat":31.193497,"lng":121.288106},{"id":"S536","name":"蟠龙路","lines":["17"],"lat":31.188328,"lng":121.274144},{"id":"S537","name":"徐盈路","lines":["17"],"lat":31.18,"lng":121.24951},{"id":"S538","name":"徐泾北城","lines":["17"],"lat":31.17744,"lng":121.23723},{"id":"S539","name":"嘉松中路","lines":["17"],"lat":31.166139,"lng":121.219694},{"id":"S540","name":"赵巷","lines":["17"],"lat":31.163167,"lng":121.1875},{"id":"S541","name":"汇金路","lines":["17"],"lat":31.163139,"lng":121.148972},{"id":"S542","name":"青浦新城","lines":["17"],"lat":31.160667,"lng":121.121139},{"id":"S543","name":"漕盈路","lines":["17"],"lat":31.162333,"lng":121.091806},{"id":"S544","name":"淀山湖大道","lines":["17"],"lat":31.136167,"lng":121.077167},{"id":"S545","name":"朱家角","lines":["17"],"lat":31.102528,"lng":121.044167},{"id":"S546","name":"东方绿舟","lines":["17"],"lat":31.10061,"lng":121.01515},{"id":"S547","name":"西岑","lines":["17"],"lat":31.07242,"lng":120.9596},{"id":"S548","name":"航头","lines":["18"],"lat":31.037052,"lng":121.592849},{"id":"S549","name":"下沙","lines":["18"],"lat":31.056899,"lng":121.584772},{"id":"S550","name":"鹤涛路","lines":["18"],"lat":31.074843,"lng":121.581731},{"id":"S551","name":"沈梅路","lines":["18"],"lat":31.093584,"lng":121.576047},{"id":"S552","name":"繁荣路","lines":["18"],"lat":31.104599,"lng":121.566665},{"id":"S553","name":"周浦","lines":["18"],"lat":31.11672,"lng":121.56345},{"id":"S554","name":"康桥","lines":["18"],"lat":31.13659,"lng":121.563031},{"id":"S557","name":"北中路","lines":["18"],"lat":31.1852,"lng":121.557},{"id":"S558","name":"芳芯路","lines":["18"],"lat":31.1931,"lng":121.555},{"id":"S560","name":"迎春路","lines":["18"],"lat":31.2232,"lng":121.5467},{"id":"S564","name":"丹阳路","lines":["18"],"lat":31.255537,"lng":121.527234},{"id":"S565","name":"平凉路","lines":["18"],"lat":31.260727,"lng":121.522424},{"id":"S568","name":"抚顺路","lines":["18"],"lat":31.2856,"lng":121.5114},{"id":"S570","name":"复旦大学","lines":["18"],"lat":31.297878,"lng":121.495765},{"id":"S571","name":"上海财经大学","lines":["18"],"lat":31.309971,"lng":121.491872},{"id":"S572","name":"殷高路","lines":["18"],"lat":31.32255,"lng":121.491},{"id":"S574","name":"通南路","lines":["18"],"lat":31.339515,"lng":121.475261},{"id":"S575","name":"长江西路","lines":["18"],"lat":31.348126,"lng":121.470519},{"id":"S576","name":"爱辉路","lines":["18"],"lat":31.346018,"lng":121.444615},{"id":"S578","name":"康文路","lines":["18"],"lat":31.337395,"lng":121.415899},{"id":"S580","name":"三鲁公路","lines":["PJ"],"lat":31.058293,"lng":121.522973},{"id":"S581","name":"闵瑞路","lines":["PJ"],"lat":31.050171,"lng":121.526065},{"id":"S582","name":"浦航路","lines":["PJ"],"lat":31.043167,"lng":121.526322},{"id":"S583","name":"东城一路","lines":["PJ"],"lat":31.032622,"lng":121.527759},{"id":"S584","name":"汇臻路","lines":["PJ"],"lat":31.027495,"lng":121.52093}],"edges":[{"a":"S231","b":"S580","line":"PJ","km":1.71},{"a":"S580","b":"S581","line":"PJ","km":1.04},{"a":"S581","b":"S582","line":"PJ","km":0.86},{"a":"S582","b":"S583","line":"PJ","km":1.3},{"a":"S583","b":"S584","line":"PJ","km":0.95},{"a":"S001","b":"S002","line":"1","km":1.31},{"a":"S002","b":"S003","line":"1","km":1.46},{"a":"S003","b":"S004","line":"1","km":1.63},{"a":"S004","b":"S005","line":"1","km":2.09},{"a":"S005","b":"S006","line":"1","km":1.6},{"a":"S006","b":"S007","line":"1","km":1.57},{"a":"S007","b":"S008","line":"1","km":1.2},{"a":"S008","b":"S009","line":"1","km":1.58},{"a":"S009","b":"S010","line":"1","km":1.09},{"a":"S010","b":"S011","line":"1","km":0.93},{"a":"S011","b":"S012","line":"1","km":1.32},{"a":"S012","b":"S013","line":"1","km":1.57},{"a":"S013","b":"S014","line":"1","km":0.95},{"a":"S014","b":"S015","line":"1","km":0.99},{"a":"S015","b":"S016","line":"1","km":0.82},{"a":"S016","b":"S017","line":"1","km":1.37},{"a":"S017","b":"S018","line":"1","km":1.52},{"a":"S018","b":"S019","line":"1","km":0.93},{"a":"S019","b":"S020","line":"1","km":1.44},{"a":"S020","b":"S021","line":"1","km":1.57},{"a":"S021","b":"S022","line":"1","km":1.39},{"a":"S022","b":"S023","line":"1","km":1.46},{"a":"S023","b":"S024","line":"1","km":1.29},{"a":"S024","b":"S025","line":"1","km":1.9},{"a":"S025","b":"S026","line":"1","km":1.79},{"a":"S026","b":"S027","line":"1","km":1.46},{"a":"S027","b":"S028","line":"1","km":1.27},{"a":"S013","b":"S042","line":"2","km":1.14},{"a":"S029","b":"S030","line":"2","km":1.78},{"a":"S030","b":"S031","line":"2","km":2.13},{"a":"S031","b":"S032","line":"2","km":0.51},{"a":"S032","b":"S033","line":"2","km":5.69},{"a":"S033","b":"S034","line":"2","km":1.4},{"a":"S034","b":"S035","line":"2","km":1.26},{"a":"S035","b":"S036","line":"2","km":1.6},{"a":"S036","b":"S037","line":"2","km":1.68},{"a":"S037","b":"S038","line":"2","km":1.43},{"a":"S038","b":"S039","line":"2","km":1.13},{"a":"S039","b":"S040","line":"2","km":1.82},{"a":"S040","b":"S013","line":"2","km":1.21},{"a":"S042","b":"S043","line":"2","km":1.86},{"a":"S043","b":"S044","line":"2","km":1.3},{"a":"S044","b":"S045","line":"2","km":1.27},{"a":"S045","b":"S046","line":"2","km":1.81},{"a":"S046","b":"S047","line":"2","km":1.43},{"a":"S047","b":"S048","line":"2","km":1.09},{"a":"S048","b":"S049","line":"2","km":2.67},{"a":"S049","b":"S050","line":"2","km":1.64},{"a":"S050","b":"S051","line":"2","km":1.95},{"a":"S051","b":"S052","line":"2","km":3.38},{"a":"S052","b":"S053","line":"2","km":1.76},{"a":"S053","b":"S054","line":"2","km":2.13},{"a":"S054","b":"S055","line":"2","km":3.17},{"a":"S055","b":"S056","line":"2","km":1.9},{"a":"S056","b":"S057","line":"2","km":3.11},{"a":"S057","b":"S058","line":"2","km":5.91},{"a":"S058","b":"S059","line":"2","km":2.33},{"a":"S005","b":"S061","line":"3","km":1.25},{"a":"S016","b":"S073","line":"3","km":2.03},{"a":"S037","b":"S068","line":"3","km":1.66},{"a":"S061","b":"S062","line":"3","km":1.48},{"a":"S062","b":"S063","line":"3","km":1.03},{"a":"S063","b":"S064","line":"3","km":1.54},{"a":"S064","b":"S065","line":"3","km":1.37},{"a":"S065","b":"S066","line":"3","km":1.41},{"a":"S066","b":"S037","line":"3","km":0.96},{"a":"S068","b":"S069","line":"3","km":0.9},{"a":"S069","b":"S070","line":"3","km":1.4},{"a":"S070","b":"S071","line":"3","km":1.44},{"a":"S071","b":"S016","line":"3","km":1.72},{"a":"S073","b":"S074","line":"3","km":1.11},{"a":"S074","b":"S075","line":"3","km":1.28},{"a":"S075","b":"S076","line":"3","km":1.15},{"a":"S076","b":"S077","line":"3","km":0.91},{"a":"S077","b":"S078","line":"3","km":1.79},{"a":"S078","b":"S079","line":"3","km":1.6},{"a":"S079","b":"S080","line":"3","km":1.51},{"a":"S080","b":"S081","line":"3","km":1.69},{"a":"S081","b":"S082","line":"3","km":1.52},{"a":"S082","b":"S083","line":"3","km":1.55},{"a":"S083","b":"S084","line":"3","km":1.24},{"a":"S084","b":"S085","line":"3","km":1.75},{"a":"S085","b":"S086","line":"3","km":1.03},{"a":"S086","b":"S087","line":"3","km":1.7},{"a":"S087","b":"S088","line":"3","km":2.1},{"a":"S007","b":"S064","line":"4","km":1.21},{"a":"S016","b":"S073","line":"4","km":2.03},{"a":"S037","b":"S068","line":"4","km":1.66},{"a":"S045","b":"S105","line":"4","km":0.85},{"a":"S064","b":"S065","line":"4","km":1.37},{"a":"S065","b":"S066","line":"4","km":1.41},{"a":"S066","b":"S037","line":"4","km":0.96},{"a":"S068","b":"S069","line":"4","km":0.9},{"a":"S069","b":"S070","line":"4","km":1.4},{"a":"S070","b":"S071","line":"4","km":1.44},{"a":"S071","b":"S016","line":"4","km":1.72},{"a":"S073","b":"S099","line":"4","km":1.51},{"a":"S099","b":"S100","line":"4","km":1.07},{"a":"S100","b":"S101","line":"4","km":1.4},{"a":"S101","b":"S102","line":"4","km":0.72},{"a":"S102","b":"S103","line":"4","km":1.44},{"a":"S103","b":"S045","line":"4","km":1.43},{"a":"S105","b":"S106","line":"4","km":1.34},{"a":"S106","b":"S107","line":"4","km":1.21},{"a":"S107","b":"S108","line":"4","km":2.13},{"a":"S108","b":"S109","line":"4","km":1.22},{"a":"S109","b":"S110","line":"4","km":1.47},{"a":"S110","b":"S111","line":"4","km":1.19},{"a":"S111","b":"S112","line":"4","km":0.62},{"a":"S112","b":"S113","line":"4","km":1.51},{"a":"S113","b":"S007","line":"4","km":0.67},{"a":"S001","b":"S116","line":"5","km":1.58},{"a":"S116","b":"S117","line":"5","km":1.08},{"a":"S117","b":"S118","line":"5","km":2.7},{"a":"S118","b":"S119","line":"5","km":2.55},{"a":"S119","b":"S120","line":"5","km":2.17},{"a":"S120","b":"S121","line":"5","km":0.97},{"a":"S121","b":"S122","line":"5","km":1.61},{"a":"S121","b":"S137","line":"5","km":1.47},{"a":"S122","b":"S123","line":"5","km":2.2},{"a":"S123","b":"S124","line":"5","km":2.99},{"a":"S124","b":"S125","line":"5","km":3.02},{"a":"S125","b":"S126","line":"5","km":2.03},{"a":"S126","b":"S127","line":"5","km":2.05},{"a":"S127","b":"S128","line":"5","km":1.02},{"a":"S128","b":"S129","line":"5","km":1.58},{"a":"S137","b":"S138","line":"5","km":1.48},{"a":"S138","b":"S139","line":"5","km":1.45},{"a":"S139","b":"S140","line":"5","km":1.1},{"a":"S045","b":"S158","line":"6","km":1.07},{"a":"S106","b":"S160","line":"6","km":0.99},{"a":"S141","b":"S142","line":"6","km":1.62},{"a":"S142","b":"S143","line":"6","km":1.69},{"a":"S143","b":"S144","line":"6","km":1.86},{"a":"S144","b":"S145","line":"6","km":1.76},{"a":"S145","b":"S146","line":"6","km":1.19},{"a":"S146","b":"S147","line":"6","km":1.32},{"a":"S147","b":"S148","line":"6","km":1.11},{"a":"S148","b":"S149","line":"6","km":1.04},{"a":"S149","b":"S150","line":"6","km":1.06},{"a":"S150","b":"S151","line":"6","km":0.94},{"a":"S151","b":"S152","line":"6","km":1.13},{"a":"S152","b":"S153","line":"6","km":1.03},{"a":"S153","b":"S154","line":"6","km":1.34},{"a":"S154","b":"S155","line":"6","km":0.89},{"a":"S155","b":"S156","line":"6","km":0.87},{"a":"S156","b":"S045","line":"6","km":0.93},{"a":"S158","b":"S106","line":"6","km":0.93},{"a":"S160","b":"S161","line":"6","km":1.34},{"a":"S161","b":"S162","line":"6","km":1.11},{"a":"S162","b":"S163","line":"6","km":1.45},{"a":"S163","b":"S164","line":"6","km":1.57},{"a":"S164","b":"S165","line":"6","km":1.4},{"a":"S165","b":"S166","line":"6","km":0.8},{"a":"S166","b":"S167","line":"6","km":1.08},{"a":"S167","b":"S168","line":"6","km":1.54},{"a":"S010","b":"S189","line":"7","km":1.66},{"a":"S039","b":"S010","line":"7","km":1.09},{"a":"S048","b":"S201","line":"7","km":1.14},{"a":"S070","b":"S185","line":"7","km":1.03},{"a":"S112","b":"S191","line":"7","km":0.75},{"a":"S162","b":"S197","line":"7","km":1.48},{"a":"S169","b":"S170","line":"7","km":1.8},{"a":"S170","b":"S171","line":"7","km":3.1},{"a":"S171","b":"S172","line":"7","km":1.06},{"a":"S172","b":"S173","line":"7","km":1.72},{"a":"S173","b":"S174","line":"7","km":2.74},{"a":"S174","b":"S175","line":"7","km":1.68},{"a":"S175","b":"S176","line":"7","km":0.95},{"a":"S176","b":"S177","line":"7","km":1.42},{"a":"S177","b":"S178","line":"7","km":1.34},{"a":"S178","b":"S179","line":"7","km":1.26},{"a":"S179","b":"S180","line":"7","km":1.04},{"a":"S180","b":"S181","line":"7","km":1.19},{"a":"S181","b":"S182","line":"7","km":1.3},{"a":"S182","b":"S183","line":"7","km":0.81},{"a":"S183","b":"S070","line":"7","km":1.53},{"a":"S185","b":"S186","line":"7","km":0.75},{"a":"S186","b":"S039","line":"7","km":1.38},{"a":"S189","b":"S112","line":"7","km":0.96},{"a":"S191","b":"S192","line":"7","km":2.21},{"a":"S192","b":"S193","line":"7","km":1.28},{"a":"S193","b":"S194","line":"7","km":0.94},{"a":"S194","b":"S195","line":"7","km":0.73},{"a":"S195","b":"S162","line":"7","km":0.97},{"a":"S197","b":"S198","line":"7","km":1.44},{"a":"S198","b":"S199","line":"7","km":1.45},{"a":"S199","b":"S048","line":"7","km":1.69},{"a":"S013","b":"S217","line":"8","km":0.74},{"a":"S075","b":"S213","line":"8","km":1.27},{"a":"S109","b":"S221","line":"8","km":2.11},{"a":"S168","b":"S226","line":"8","km":1.83},{"a":"S194","b":"S223","line":"8","km":0.9},{"a":"S202","b":"S203","line":"8","km":0.88},{"a":"S203","b":"S204","line":"8","km":1.07},{"a":"S204","b":"S205","line":"8","km":1.04},{"a":"S205","b":"S206","line":"8","km":0.85},{"a":"S206","b":"S207","line":"8","km":1.41},{"a":"S207","b":"S208","line":"8","km":1.04},{"a":"S208","b":"S209","line":"8","km":0.88},{"a":"S209","b":"S210","line":"8","km":0.81},{"a":"S210","b":"S211","line":"8","km":1.07},{"a":"S211","b":"S075","line":"8","km":1.47},{"a":"S213","b":"S214","line":"8","km":1.23},{"a":"S214","b":"S215","line":"8","km":1.19},{"a":"S215","b":"S013","line":"8","km":1.18},{"a":"S217","b":"S218","line":"8","km":0.96},{"a":"S218","b":"S219","line":"8","km":0.85},{"a":"S219","b":"S109","line":"8","km":1.12},{"a":"S221","b":"S194","line":"8","km":0.9},{"a":"S223","b":"S224","line":"8","km":1.13},{"a":"S224","b":"S168","line":"8","km":1.67},{"a":"S226","b":"S227","line":"8","km":2.57},{"a":"S227","b":"S228","line":"8","km":2.61},{"a":"S228","b":"S229","line":"8","km":1.39},{"a":"S229","b":"S230","line":"8","km":1.2},{"a":"S230","b":"S231","line":"8","km":1.36},{"a":"S008","b":"S189","line":"9","km":1.38},{"a":"S045","b":"S257","line":"9","km":2.44},{"a":"S064","b":"S008","line":"9","km":1.51},{"a":"S189","b":"S250","line":"9","km":1.07},{"a":"S219","b":"S254","line":"9","km":1.47},{"a":"S232","b":"S233","line":"9","km":1.74},{"a":"S233","b":"S234","line":"9","km":1.74},{"a":"S234","b":"S235","line":"9","km":1.62},{"a":"S235","b":"S236","line":"9","km":2.6},{"a":"S236","b":"S237","line":"9","km":3.38},{"a":"S237","b":"S238","line":"9","km":2.21},{"a":"S238","b":"S239","line":"9","km":3.87},{"a":"S239","b":"S240","line":"9","km":6.24},{"a":"S240","b":"S241","line":"9","km":2.27},{"a":"S241","b":"S242","line":"9","km":1.3},{"a":"S242","b":"S243","line":"9","km":1.88},{"a":"S243","b":"S244","line":"9","km":1.86},{"a":"S244","b":"S245","line":"9","km":1.33},{"a":"S245","b":"S246","line":"9","km":2.03},{"a":"S246","b":"S064","line":"9","km":1.69},{"a":"S250","b":"S251","line":"9","km":0.87},{"a":"S251","b":"S252","line":"9","km":0.84},{"a":"S252","b":"S219","line":"9","km":0.95},{"a":"S254","b":"S255","line":"9","km":2.4},{"a":"S255","b":"S045","line":"9","km":0.98},{"a":"S257","b":"S258","line":"9","km":1.06},{"a":"S258","b":"S259","line":"9","km":2.12},{"a":"S259","b":"S260","line":"9","km":2.31},{"a":"S260","b":"S261","line":"9","km":1.54},{"a":"S261","b":"S262","line":"9","km":1.7},{"a":"S262","b":"S263","line":"9","km":1.02},{"a":"S263","b":"S264","line":"9","km":1.72},{"a":"S264","b":"S265","line":"9","km":1.12},{"a":"S265","b":"S266","line":"9","km":1.51},{"a":"S011","b":"S279","line":"10","km":1.72},{"a":"S031","b":"S032","line":"10","km":0.56},{"a":"S032","b":"S269","line":"10","km":1.93},{"a":"S042","b":"S283","line":"10","km":0.76},{"a":"S065","b":"S276","line":"10","km":1.56},{"a":"S099","b":"S286","line":"10","km":1.24},{"a":"S141","b":"S300","line":"10","km":1.69},{"a":"S210","b":"S288","line":"10","km":1.06},{"a":"S218","b":"S281","line":"10","km":1.18},{"a":"S269","b":"S270","line":"10","km":1.96},{"a":"S270","b":"S271","line":"10","km":1.33},{"a":"S271","b":"S272","line":"10","km":1.41},{"a":"S272","b":"S273","line":"10","km":1.28},{"a":"S273","b":"S274","line":"10","km":0.9},{"a":"S274","b":"S065","line":"10","km":0.93},{"a":"S276","b":"S277","line":"10","km":1.26},{"a":"S277","b":"S011","line":"10","km":1.85},{"a":"S279","b":"S218","line":"10","km":0.9},{"a":"S281","b":"S042","line":"10","km":1.25},{"a":"S283","b":"S284","line":"10","km":0.99},{"a":"S284","b":"S099","line":"10","km":1.08},{"a":"S286","b":"S210","line":"10","km":1.1},{"a":"S288","b":"S289","line":"10","km":0.93},{"a":"S289","b":"S290","line":"10","km":1.12},{"a":"S290","b":"S291","line":"10","km":0.66},{"a":"S291","b":"S292","line":"10","km":1.38},{"a":"S292","b":"S293","line":"10","km":1.04},{"a":"S293","b":"S294","line":"10","km":0.82},{"a":"S294","b":"S295","line":"10","km":1.55},{"a":"S295","b":"S296","line":"10","km":3.25},{"a":"S296","b":"S297","line":"10","km":1.06},{"a":"S297","b":"S298","line":"10","km":1.43},{"a":"S298","b":"S141","line":"10","km":1.19},{"a":"S301","b":"S302","line":"10","km":1.15},{"a":"S302","b":"S303","line":"10","km":1.21},{"a":"S303","b":"S271","line":"10","km":2.26},{"a":"S008","b":"S347","line":"11","km":1.85},{"a":"S038","b":"S276","line":"11","km":2.08},{"a":"S069","b":"S343","line":"11","km":0.98},{"a":"S168","b":"S352","line":"11","km":3.13},{"a":"S276","b":"S008","line":"11","km":0.88},{"a":"S328","b":"S329","line":"11","km":1.94},{"a":"S329","b":"S330","line":"11","km":3.29},{"a":"S330","b":"S331","line":"11","km":1.89},{"a":"S331","b":"S332","line":"11","km":2.9},{"a":"S332","b":"S333","line":"11","km":3.4},{"a":"S333","b":"S334","line":"11","km":2.36},{"a":"S334","b":"S335","line":"11","km":3.13},{"a":"S335","b":"S336","line":"11","km":1.59},{"a":"S336","b":"S337","line":"11","km":1.32},{"a":"S337","b":"S338","line":"11","km":1.35},{"a":"S338","b":"S339","line":"11","km":1.45},{"a":"S339","b":"S340","line":"11","km":1.35},{"a":"S340","b":"S341","line":"11","km":1.05},{"a":"S341","b":"S069","line":"11","km":0.81},{"a":"S343","b":"S038","line":"11","km":1.35},{"a":"S347","b":"S348","line":"11","km":1.39},{"a":"S348","b":"S349","line":"11","km":1.01},{"a":"S349","b":"S350","line":"11","km":0.76},{"a":"S350","b":"S168","line":"11","km":2.14},{"a":"S352","b":"S353","line":"11","km":1.21},{"a":"S353","b":"S354","line":"11","km":1.58},{"a":"S354","b":"S355","line":"11","km":1.46},{"a":"S355","b":"S356","line":"11","km":1.73},{"a":"S356","b":"S357","line":"11","km":2.51},{"a":"S357","b":"S358","line":"11","km":1.78},{"a":"S358","b":"S359","line":"11","km":2.32},{"a":"S359","b":"S360","line":"11","km":5.08},{"a":"S361","b":"S362","line":"11","km":1.37},{"a":"S362","b":"S363","line":"11","km":3.55},{"a":"S363","b":"S364","line":"11","km":1.2},{"a":"S364","b":"S365","line":"11","km":2.04},{"a":"S365","b":"S366","line":"11","km":2.3},{"a":"S366","b":"S367","line":"11","km":5.4},{"a":"S367","b":"S331","line":"11","km":2.97},{"a":"S006","b":"S062","line":"12","km":0.84},{"a":"S011","b":"S040","line":"12","km":1.4},{"a":"S015","b":"S215","line":"12","km":1.24},{"a":"S040","b":"S015","line":"12","km":1.48},{"a":"S062","b":"S348","line":"12","km":1.04},{"a":"S101","b":"S419","line":"12","km":1.29},{"a":"S111","b":"S250","line":"12","km":1.01},{"a":"S148","b":"S426","line":"12","km":1.27},{"a":"S191","b":"S111","line":"12","km":1.57},{"a":"S215","b":"S283","line":"12","km":1.04},{"a":"S250","b":"S011","line":"12","km":1.49},{"a":"S283","b":"S416","line":"12","km":1.69},{"a":"S348","b":"S191","line":"12","km":1.35},{"a":"S398","b":"S399","line":"12","km":1.73},{"a":"S399","b":"S400","line":"12","km":1.23},{"a":"S400","b":"S401","line":"12","km":1.8},{"a":"S401","b":"S402","line":"12","km":0.98},{"a":"S402","b":"S403","line":"12","km":1.42},{"a":"S403","b":"S404","line":"12","km":0.83},{"a":"S404","b":"S006","line":"12","km":1.55},{"a":"S416","b":"S417","line":"12","km":0.98},{"a":"S417","b":"S101","line":"12","km":0.79},{"a":"S419","b":"S420","line":"12","km":0.91},{"a":"S420","b":"S421","line":"12","km":1.42},{"a":"S421","b":"S422","line":"12","km":0.92},{"a":"S422","b":"S423","line":"12","km":0.82},{"a":"S423","b":"S424","line":"12","km":1.7},{"a":"S424","b":"S148","line":"12","km":1.09},{"a":"S426","b":"S427","line":"12","km":1.32},{"a":"S427","b":"S428","line":"12","km":1.19},{"a":"S428","b":"S263","line":"12","km":2.53},{"a":"S015","b":"S442","line":"13","km":0.65},{"a":"S040","b":"S444","line":"13","km":0.96},{"a":"S068","b":"S343","line":"13","km":1.21},{"a":"S163","b":"S452","line":"13","km":1.15},{"a":"S185","b":"S440","line":"13","km":0.7},{"a":"S193","b":"S223","line":"13","km":1.16},{"a":"S223","b":"S163","line":"13","km":1.4},{"a":"S252","b":"S447","line":"13","km":1.53},{"a":"S279","b":"S252","line":"13","km":0.63},{"a":"S343","b":"S438","line":"13","km":0.85},{"a":"S430","b":"S431","line":"13","km":1.52},{"a":"S431","b":"S432","line":"13","km":1.94},{"a":"S432","b":"S433","line":"13","km":1.31},{"a":"S433","b":"S434","line":"13","km":1.48},{"a":"S434","b":"S435","line":"13","km":1.24},{"a":"S435","b":"S068","line":"13","km":1.62},{"a":"S438","b":"S185","line":"13","km":1.08},{"a":"S440","b":"S015","line":"13","km":1.63},{"a":"S442","b":"S040","line":"13","km":0.86},{"a":"S444","b":"S279","line":"13","km":1.21},{"a":"S447","b":"S448","line":"13","km":1.61},{"a":"S448","b":"S193","line":"13","km":0.89},{"a":"S452","b":"S453","line":"13","km":1.82},{"a":"S453","b":"S454","line":"13","km":1.07},{"a":"S454","b":"S455","line":"13","km":0.93},{"a":"S455","b":"S456","line":"13","km":1.34},{"a":"S456","b":"S457","line":"13","km":1.77},{"a":"S457","b":"S458","line":"13","km":1.06},{"a":"S458","b":"S459","line":"13","km":1.96},{"a":"S459","b":"S460","line":"13","km":1.69},{"a":"S012","b":"S217","line":"14","km":0.71},{"a":"S039","b":"S012","line":"14","km":3.07},{"a":"S043","b":"S479","line":"14","km":1.01},{"a":"S069","b":"S438","line":"14","km":1.05},{"a":"S103","b":"S481","line":"14","km":1.05},{"a":"S152","b":"S259","line":"14","km":1.16},{"a":"S217","b":"S281","line":"14","km":0.74},{"a":"S259","b":"S486","line":"14","km":1.86},{"a":"S281","b":"S043","line":"14","km":1.6},{"a":"S340","b":"S470","line":"14","km":0.9},{"a":"S438","b":"S473","line":"14","km":0.97},{"a":"S461","b":"S462","line":"14","km":1.61},{"a":"S462","b":"S463","line":"14","km":1.65},{"a":"S463","b":"S464","line":"14","km":1.65},{"a":"S464","b":"S465","line":"14","km":1.64},{"a":"S465","b":"S466","line":"14","km":1.15},{"a":"S466","b":"S467","line":"14","km":1.29},{"a":"S467","b":"S468","line":"14","km":1.31},{"a":"S468","b":"S340","line":"14","km":0.92},{"a":"S470","b":"S069","line":"14","km":1.1},{"a":"S473","b":"S039","line":"14","km":1.03},{"a":"S479","b":"S103","line":"14","km":0.74},{"a":"S481","b":"S482","line":"14","km":1.06},{"a":"S482","b":"S483","line":"14","km":1.23},{"a":"S483","b":"S152","line":"14","km":3.07},{"a":"S486","b":"S487","line":"14","km":0.88},{"a":"S487","b":"S488","line":"14","km":1.49},{"a":"S488","b":"S489","line":"14","km":1.28},{"a":"S489","b":"S490","line":"14","km":1.49},{"a":"S005","b":"S510","line":"15","km":1.16},{"a":"S036","b":"S504","line":"15","km":1.37},{"a":"S173","b":"S492","line":"15","km":3.09},{"a":"S246","b":"S404","line":"15","km":0.87},{"a":"S339","b":"S468","line":"15","km":1.4},{"a":"S404","b":"S005","line":"15","km":1.86},{"a":"S435","b":"S502","line":"15","km":0.88},{"a":"S468","b":"S500","line":"15","km":0.67},{"a":"S492","b":"S493","line":"15","km":1.21},{"a":"S493","b":"S494","line":"15","km":1.0},{"a":"S494","b":"S495","line":"15","km":1.4},{"a":"S495","b":"S496","line":"15","km":1.49},{"a":"S496","b":"S497","line":"15","km":0.7},{"a":"S497","b":"S339","line":"15","km":1.63},{"a":"S500","b":"S435","line":"15","km":1.43},{"a":"S502","b":"S036","line":"15","km":1.42},{"a":"S504","b":"S505","line":"15","km":1.81},{"a":"S505","b":"S506","line":"15","km":0.86},{"a":"S506","b":"S246","line":"15","km":1.41},{"a":"S510","b":"S511","line":"15","km":1.36},{"a":"S511","b":"S512","line":"15","km":1.04},{"a":"S512","b":"S513","line":"15","km":0.76},{"a":"S513","b":"S514","line":"15","km":1.58},{"a":"S514","b":"S515","line":"15","km":1.17},{"a":"S515","b":"S516","line":"15","km":1.37},{"a":"S516","b":"S517","line":"15","km":0.95},{"a":"S517","b":"S518","line":"15","km":2.8},{"a":"S518","b":"S519","line":"15","km":2.66},{"a":"S519","b":"S520","line":"15","km":1.87},{"a":"S048","b":"S457","line":"16","km":4.37},{"a":"S357","b":"S524","line":"16","km":4.98},{"a":"S457","b":"S357","line":"16","km":2.67},{"a":"S524","b":"S525","line":"16","km":2.62},{"a":"S525","b":"S526","line":"16","km":2.6},{"a":"S526","b":"S527","line":"16","km":3.6},{"a":"S527","b":"S528","line":"16","km":4.84},{"a":"S528","b":"S529","line":"16","km":6.05},{"a":"S529","b":"S530","line":"16","km":5.79},{"a":"S530","b":"S531","line":"16","km":10.61},{"a":"S531","b":"S532","line":"16","km":7.08},{"a":"S532","b":"S533","line":"16","km":2.59},{"a":"S031","b":"S535","line":"17","km":2.52},{"a":"S535","b":"S536","line":"17","km":1.5},{"a":"S536","b":"S537","line":"17","km":2.53},{"a":"S537","b":"S538","line":"17","km":1.2},{"a":"S538","b":"S539","line":"17","km":2.24},{"a":"S539","b":"S540","line":"17","km":3.05},{"a":"S540","b":"S541","line":"17","km":3.88},{"a":"S541","b":"S542","line":"17","km":2.51},{"a":"S542","b":"S543","line":"17","km":2.81},{"a":"S543","b":"S544","line":"17","km":3.85},{"a":"S544","b":"S545","line":"17","km":5.83},{"a":"S545","b":"S546","line":"17","km":2.8},{"a":"S546","b":"S547","line":"17","km":6.76},{"a":"S024","b":"S578","line":"18","km":1.86},{"a":"S048","b":"S560","line":"18","km":2.03},{"a":"S080","b":"S574","line":"18","km":1.36},{"a":"S155","b":"S482","line":"18","km":0.98},{"a":"S208","b":"S568","line":"18","km":1.04},{"a":"S257","b":"S155","line":"18","km":1.02},{"a":"S289","b":"S570","line":"18","km":1.06},{"a":"S356","b":"S456","line":"18","km":1.33},{"a":"S419","b":"S208","line":"18","km":1.27},{"a":"S456","b":"S557","line":"18","km":1.72},{"a":"S482","b":"S564","line":"18","km":1.31},{"a":"S548","b":"S549","line":"18","km":2.58},{"a":"S549","b":"S550","line":"18","km":1.76},{"a":"S550","b":"S551","line":"18","km":2.46},{"a":"S551","b":"S552","line":"18","km":1.53},{"a":"S552","b":"S553","line":"18","km":1.32},{"a":"S553","b":"S554","line":"18","km":2.32},{"a":"S554","b":"S356","line":"18","km":3.08},{"a":"S557","b":"S558","line":"18","km":0.91},{"a":"S558","b":"S048","line":"18","km":1.2},{"a":"S560","b":"S257","line":"18","km":0.86},{"a":"S564","b":"S565","line":"18","km":0.75},{"a":"S565","b":"S419","line":"18","km":0.76},{"a":"S568","b":"S289","line":"18","km":0.92},{"a":"S570","b":"S571","line":"18","km":1.48},{"a":"S571","b":"S572","line":"18","km":1.41},{"a":"S572","b":"S080","line":"18","km":1.4},{"a":"S574","b":"S575","line":"18","km":1.16},{"a":"S575","b":"S576","line":"18","km":2.72},{"a":"S576","b":"S024","line":"18","km":1.32}]};</script>
+<script>/* UI wiring for the Shanghai metro commute calculator. */
+(function () {
+  "use strict";
+  const C = window.MetroCalc;
+  const CAL = window.MetroCalendar;
+  const DATA = window.METRO_DATA;
+  const graph = C.buildGraph(DATA);
+  const money = (n) => "¥" + n.toFixed(2).replace(/\.00$/, "");
+  const $ = (id) => document.getElementById(id);
+  const weekday = (iso) => "周" + "日一二三四五六"[new Date(iso + "T00:00:00Z").getUTCDay()];
+
+  const byId = new Map(DATA.stations.map((s) => [s.id, s]));
+  const byName = new Map();
+  DATA.stations.forEach((s) => {
+    if (!byName.has(s.name)) byName.set(s.name, []);
+    byName.get(s.name).push(s);
+  });
+  const allNames = Array.from(byName.keys());
+
+  const state = {
+    from: null, to: null,
+    fares: [], monthly: null, plans: [], monthlyRows: null, bestKey: null
+  };
+
+  // ---- station autocomplete ------------------------------------------------
+  function setupPicker(inputId, listId, key) {
+    const input = $(inputId);
+    const box = $(listId);
+    let options = [];
+    let active = 0;
+
+    function close() { box.hidden = true; box.textContent = ""; }
+    function choose(item) {
+      state[key] = item;
+      input.value = item.name + (item.lines.length > 1 ? "（" + item.lines.map((l) => "L" + l).join("/") + "）" : "");
+      close();
+      recalc();
+    }
+    function render(list) {
+      if (!list.length) { close(); return; }
+      options = list;
+      active = 0;
+      box.textContent = "";
+      list.slice(0, 40).forEach((s, i) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = i === 0 ? "active" : "";
+        b.textContent = s.name;
+        const span = document.createElement("span");
+        span.className = "lines";
+        span.textContent = s.lines.map((l) => (l === "PJ" ? "浦江线" : l + "号线")).join(" / ");
+        b.appendChild(span);
+        b.addEventListener("mousedown", (e) => { e.preventDefault(); choose(s); });
+        box.appendChild(b);
+      });
+      box.hidden = false;
+    }
+    function search(q) {
+      q = q.trim();
+      if (!q) { render([]); return; }
+      const exact = byName.get(q) || [];
+      const starts = allNames.filter((n) => n.startsWith(q) && n !== q);
+      const contains = allNames.filter((n) => n.includes(q) && !n.startsWith(q));
+      const picks = [];
+      [...exact, ...starts.map((n) => byName.get(n)[0]), ...contains.map((n) => byName.get(n)[0])]
+        .forEach((s) => { if (s && !picks.some((x) => x.id === s.id)) picks.push(s); });
+      render(picks);
+    }
+    input.addEventListener("input", () => { state[key] = null; search(input.value); });
+    input.addEventListener("focus", () => search(input.value));
+    input.addEventListener("blur", () => setTimeout(close, 150));
+    input.addEventListener("keydown", (e) => {
+      if (box.hidden) return;
+      const items = box.querySelectorAll("button");
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        if (!items.length) return;
+        items[active].classList.remove("active");
+        active = (active + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
+        items[active].classList.add("active");
+        items[active].scrollIntoView({ block: "nearest" });
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (items[active]) items[active].click();
+      } else if (e.key === "Escape") close();
+    });
+  }
+  setupPicker("fromInput", "fromSuggestions", "from");
+  setupPicker("toInput", "toSuggestions", "to");
+
+  $("swapBtn").addEventListener("click", () => {
+    const f = $("fromInput"), t = $("toInput");
+    [f.value, t.value] = [t.value, f.value];
+    [state.from, state.to] = [state.to, state.from];
+    recalc();
+  });
+  $("ridesPerDay").addEventListener("change", recalc);
+
+  // ---- calculation ---------------------------------------------------------
+  function recalc() {
+    const result = $("routeResult");
+    if (!state.from || !state.to) {
+      result.innerHTML = '<div class="placeholder">请选择入站与出站</div>';
+      $("strategyNote").textContent = "先选择路线，再比较各策略全年总支出。";
+      $("strategyCards").textContent = "";
+      $("recommend").textContent = "";
+      $("monthTable").querySelector("tbody").innerHTML = '<tr><td colspan="8" class="placeholder">选择路线后显示</td></tr>';
+      $("diagnosis").hidden = true;
+      $("planDetail").hidden = true;
+      return;
+    }
+    const sp = C.bestRoute(graph, state.from.id, state.to.id);
+    if (!sp) { result.innerHTML = '<div class="placeholder">两站之间暂无连通路径</div>'; return; }
+    const fare = sp.fare;
+    const ridesPerDay = Number($("ridesPerDay").value);
+    const workdays = CAL.WORKDAYS_2027;
+    const fares = [];
+    workdays.forEach(() => { for (let k = 0; k < ridesPerDay; k++) fares.push(fare); });
+    const discount = C.simulateDiscount(fares, (i) => workdays[Math.floor(i / ridesPerDay)].m);
+    const plans = C.PASSES.map((tier) => C.planPasses(workdays, ridesPerDay, fare, tier, discount));
+    const allCosts = [
+      { key: "full", name: "原价（无优惠）", total: C.money(fares.length * fare), icon: "" },
+      { key: "discount", name: "满90后9折", total: discount.total, icon: "" },
+      ...plans.map((p) => ({ key: p.tier.key, name: p.tier.rides + "次计次票", total: p.total, icon: "" }))
+    ];
+    const cheapest = allCosts.reduce((a, b) => (b.total < a.total ? b : a));
+    state.fares = fares; state.monthly = discount; state.plans = plans;
+    state.monthlyRows = C.monthlyStrategyCosts(workdays, ridesPerDay, fare, discount, plans);
+    state.bestKey = cheapest.key;
+
+    const lineNames = sp.path.map((p) => (p.line === "PJ" ? "浦江线" : p.line + "号线"));
+    const routeNames = [state.from.name, ...sp.path.map((p) => byId.get(p.station).name)];
+    const shownLines = [...new Set(lineNames)].join(" → ");
+    const transferText = sp.transfers === 0 ? "直达" : sp.transfers + " 次换乘";
+    const extra = sp.shortestKm !== undefined && sp.km > sp.shortestKm + 0.01
+      ? '（比最短路径多 ' + (sp.km - sp.shortestKm).toFixed(1) + ' km，但同为 ' + money(fare) + ' 且少换乘）'
+      : '（最短路径）';
+    result.innerHTML =
+      '<div class="fare-line"><span class="fare-value">' + money(fare) + '</span><span class="fare-unit">单程 · 估算票价</span></div>' +
+      '<dl class="kv"><dt>里程</dt><dd>' + sp.km.toFixed(1) + ' km' + extra + '</dd>' +
+      '<dt>换乘</dt><dd>' + transferText + ' · ' + sp.hops + ' 区间</dd>' +
+      '<dt>线路</dt><dd>' + shownLines + '</dd>' +
+      '<dt>路径</dt><dd>' + state.from.name + ' → ' + state.to.name + '</dd></dl>' +
+      '<div class="route-path">' + (routeNames.length > 8 ? routeNames.slice(0, 4).join(" → ") + " → … → " + routeNames.slice(-3).join(" → ") : routeNames.join(" → ")) + '</div>';
+    $("strategyNote").textContent = "按 2027 年 " + CAL.WORKDAY_COUNTS_2027.reduce((a, b) => a + b, 0) + " 个工作日 · 每天 " + ridesPerDay + " 次 · 共 " + fares.length + " 次通勤计算。";
+
+    $("strategyCards").innerHTML = allCosts.map((c) => {
+      const best = c.key === cheapest.key;
+      const save = C.money(C.money(fares.length * fare) - c.total);
+      return '<div class="card' + (best ? ' best' : '') + '">' +
+        '<div class="card-name">' + c.name + (best ? '<span class="tag">最省</span>' : '') + '</div>' +
+        '<div class="card-price">' + money(c.total) + '</div>' +
+        '<div class="card-save">' + (save > 0 ? '省 ' + money(save) : (save === 0 ? '同原价' : '多花 ' + money(-save))) + '</div>' +
+        '<div class="card-sub">' + (c.key === "full" ? "基准" :
+          c.key === "discount" ? "月内满90后9折" :
+          "激活 " + plans.find((p) => p.tier.key === c.key).packageCount + " 张") + '</div></div>';
+    }).join("");
+
+    const bestPlan = plans.find((p) => p.tier.key === cheapest.key);
+    if (cheapest.key === "discount") {
+      $("recommend").innerHTML = '<strong>结论：</strong>直接用交通卡刷满90后9折最省，全年 <strong>' + money(cheapest.total) + '</strong>，不必购买计次票。';
+    } else if (bestPlan) {
+      const firstBuy = bestPlan.packages[0];
+      $("recommend").innerHTML = '<strong>结论：</strong>购买 <strong>' + bestPlan.tier.rides + '次计次票</strong>（共 ' + bestPlan.packageCount + ' 张，合计 ' + money(bestPlan.packageCount * bestPlan.tier.price) + '）最省，全年总支出 <strong>' + money(bestPlan.total) + '</strong>（购卡 ' + money(bestPlan.packageCount * bestPlan.tier.price) + ' + 零星行程 9 折 ' + money(bestPlan.paygCost) + '），比全程9折省 ' + money(C.money(discount.total - bestPlan.total)) + '。<strong>最佳购买时间：' + firstBuy.bestPurchase + '（' + weekday(firstBuy.bestPurchase) + '）买第一张并当天激活</strong>，之后见下方逐张购买清单。';
+    } else {
+      $("recommend").innerHTML = '<strong>结论：</strong>原价最省。';
+    }
+
+    const bestCol = cheapest.key;
+    $("monthTable").querySelector("thead").innerHTML = '<tr><th scope="col">月份</th><th scope="col">工作日</th><th scope="col">原票价</th><th scope="col">满90后9折</th>' +
+      C.PASSES.map((p) => '<th scope="col"' + (p.key === bestCol ? ' class="best-col"' : '') + '>' + p.rides + '次票</th>').join("") + '</tr>';
+    $("monthTable").querySelector("tbody").innerHTML = state.monthlyRows.map((r) => {
+      const cells = [
+        '<td>' + r.m + '月</td><td>' + r.workdays + '</td><td>' + money(r.full) + '</td><td>' + money(r.discount) + '</td>'
+      ];
+      r.plans.forEach((p) => cells.push('<td' + (p.key === bestCol ? ' class="best-col"' : '') + '>' + money(p.cost) + '</td>'));
+      return '<tr>' + cells.join("") + '</tr>';
+    }).join("") + '<tr><td>全年</td><td>' + CAL.WORKDAY_COUNTS_2027.reduce((a, b) => a + b, 0) + '</td>' +
+      allCosts.map((c) => '<td' + (c.key === bestCol ? ' class="best-col"' : '') + '>' + money(c.total) + '</td>').join("") + '</tr>';
+
+    // 策略诊断：解释档位趋同的真实原因（9折均价 vs 单次成本、30天可用次数）
+    const diag = C.strategyDiagnosis(workdays, ridesPerDay, fare, discount, plans);
+    const tierReasons = diag.tiers.map((t) => {
+      const reason = t.status === "unused" ? "30 天内最多坐 " + diag.maxRidesInWindow + " 次，用不完"
+        : t.status === "worse" ? "单次 " + money(t.perRide) + " 高于 9 折均价 " + money(diag.avgDiscounted)
+        : t.status === "marginal" ? "单次 " + money(t.perRide) + " 仅略低于 9 折均价 " + money(diag.avgDiscounted) + "，全年仅省 " + money(t.saving)
+        : t.status === "tie" ? "与 9 折基本持平（全年省 " + money(t.saving) + "）"
+        : "全年比 9 折省 " + money(t.saving);
+      return "<li>" + t.rides + "次票 · " + money(t.price) + "（单次 " + money(t.perRide) + "）：" + reason + "</li>";
+    }).join("");
+    $("diagnosis").hidden = false;
+    $("diagnosisBody").innerHTML =
+      '<p class="muted">本线路单程 ' + money(fare) + '，全年 ' + fares.length + ' 次。满90后9折把平均单次成本压到 <strong>' +
+      money(diag.avgDiscounted) + '</strong>；按每个工作日 ' + ridesPerDay + ' 次，一张计次票的 30 天有效期内最多只能坐 <strong>' +
+      diag.maxRidesInWindow + '</strong> 次。因此：</p><ul>' + tierReasons + '</ul>' +
+      '<p class="muted">月费相同是正常结果：9 折和未购卡的档位都按逐月实际扣费计；只有真正省钱的档位才会买卡，购卡费用按激活月计入。</p>';
+
+    $("planDetail").hidden = !bestPlan || !bestPlan.packages.length;
+    if (bestPlan && bestPlan.packages.length) {
+      const first = bestPlan.packages[0];
+      $("planBody").innerHTML =
+        '<p class="buy-timing"><strong>最佳购买时间：' + first.bestPurchase + '（' + weekday(first.bestPurchase) + '）购买，当天立即激活。</strong>' +
+        ' 有效期从激活日起算，提前买只会浪费 30 天窗口；官方要求购票后 7 自然日内激活，最早可 ' +
+        first.purchaseWindow[0] + ' 起购买。</p>' +
+        '<p class="muted">同一 ID 同时只能持有一张，用完这张再买下一张。每张覆盖 ' + bestPlan.tier.rides + ' 次乘车，' +
+        '激活后 30 个自然日内有效；未覆盖的零星行程仍按满90后9折计价。购卡渠道：Metro大都会 / 上海交通卡 / 随申行 App。</p>' +
+        '<ol class="buy-list">' + bestPlan.packages.map((p, i) =>
+          '<li><strong>第 ' + (i + 1) + ' 张</strong>：' + p.bestPurchase + '（' + weekday(p.bestPurchase) + '）购买并激活 → ' +
+          p.expires + ' 到期，覆盖 ' + p.rides + ' 次 · ' + money(p.price) +
+          '<span class="buy-window">可购买窗口 ' + p.purchaseWindow[0] + ' ~ ' + p.purchaseWindow[1] + '</span></li>').join("") + '</ol>';
+    }
+  }
+
+  $("genInfo").textContent = "站点数据快照 " + DATA.meta.asOf + " · 共 " + DATA.stations.length + " 站";
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 上海地铁通勤省钱计算器 · 牛马购买策略</title>
+<style>/*__CSS__*/</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <div>
+        <h1>上海地铁通勤省钱计算器</h1>
+        <p>2027 年 · 满90后9折 vs 30天计次票 · 最优购买策略</p>
+      </div>
+    </div>
+    <span class="badge" id="calBadge">2027 年 · 248 个工作日</span>
+  </header>
+
+  <main class="layout">
+    <section class="panel controls" aria-labelledby="routeTitle">
+      <h2 id="routeTitle">1. 选择通勤路线</h2>
+      <p class="muted">输入站名选择入站与出站，按最短里程计算单程票价。</p>
+      <div class="field">
+        <label for="fromInput">入站</label>
+        <input id="fromInput" type="text" autocomplete="off" placeholder="例如：莘庄" aria-describedby="fromHint">
+        <div class="suggestions" id="fromSuggestions" hidden></div>
+        <span class="hint" id="fromHint">支持站名搜索，↑↓ 选择，回车确认</span>
+      </div>
+      <div class="swap-row">
+        <button class="swap" id="swapBtn" type="button" title="交换起终点">⇅ 交换</button>
+      </div>
+      <div class="field">
+        <label for="toInput">出站</label>
+        <input id="toInput" type="text" autocomplete="off" placeholder="例如：人民广场" aria-describedby="toHint">
+        <div class="suggestions" id="toSuggestions" hidden></div>
+        <span class="hint" id="toHint">同名站（国家会展中心 / 浦东南路）会展开线路供选择</span>
+      </div>
+
+      <div class="route-result" id="routeResult" aria-live="polite">
+        <div class="placeholder">选择起终点后显示路径与票价</div>
+      </div>
+
+      <div class="field freq">
+        <label for="ridesPerDay">每个工作日乘坐次数</label>
+        <select id="ridesPerDay">
+          <option value="2" selected>2 次（往返，默认）</option>
+          <option value="1">1 次（单程）</option>
+          <option value="4">4 次（往返 + 两次外出）</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="panel results" aria-labelledby="resultTitle">
+      <h2 id="resultTitle">2. 全年购买策略对比</h2>
+      <p class="muted" id="strategyNote">先选择路线，再比较各策略全年总支出。</p>
+
+      <div class="cards" id="strategyCards" aria-live="polite"></div>
+
+      <p class="recommend" id="recommend" aria-live="polite"></p>
+
+      <details class="diagnosis" id="diagnosis" hidden>
+        <summary>为什么几个策略价格差不多？</summary>
+        <div id="diagnosisBody"></div>
+      </details>
+
+      <div class="table-wrap">
+        <table id="monthTable">
+          <caption>按月费用明细（元）· 计次票按激活月计入</caption>
+          <thead><tr>
+            <th scope="col">月份</th><th scope="col">工作日</th><th scope="col">原票价</th>
+            <th scope="col">满90后9折</th><th scope="col">35次票</th><th scope="col">45次票</th>
+            <th scope="col">60次票</th><th scope="col">90次票</th>
+          </tr></thead>
+          <tbody><tr><td colspan="8" class="placeholder">选择路线后显示</td></tr></tbody>
+        </table>
+      </div>
+
+      <details class="plan-detail" id="planDetail" hidden>
+        <summary>查看最优计次票的购买与激活计划</summary>
+        <div id="planBody"></div>
+      </details>
+    </section>
+  </main>
+
+  <section class="panel rules" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">3. 计费规则与数据来源</h2>
+    <div class="rules-grid">
+      <div>
+        <h3>单程票价（2026-12-01 起）</h3>
+        <p>起乘价 3 元，0–4 公里；之后按 4、4、4、7、7、10、10 公里每加一段 +1 元；50 公里以上每 15 公里 +1 元。<strong>市域线票价不变</strong>；本页按普通地铁线路里程估算，不含磁浮线、金山铁路、市域机场线。</p>
+        <h3>满额优惠</h3>
+        <p>同一自然月内累计消费<strong>满 90 元</strong>后，<strong>后续</strong>行程 9 折（触发当月不打折），次月重新累计。计次票购/充值额及计次票行程不计入 90 元。</p>
+      </div>
+      <div>
+        <h3>轨道交通计次票</h3>
+        <p>35次/190元、45次/210元、60次/270元、90次/390元；自激活日起 <strong>30 个自然日</strong>内有效，须在购票后 7 天内激活。同一 ID 同时仅可持有一张；<strong>不与满额优惠叠加</strong>。</p>
+        <h3>数据边界</h3>
+        <p>站点与区间里程来自开放数据（Shanghai Story Map，CC0，2026-10-23 快照），按分段计价估算票价，<strong>非官方票价查询结果</strong>；线路选择在同票价区间内优先减少换乘、里程次优。工作日按国务院 2027 年放假安排（国办发明电〔2026〕10号）剔除节假日与调休工作日。</p>
+      </div>
+    </div>
+    <ul class="sources">
+      <li><a href="https://service.shmetro.com/yygg/5750.htm" target="_blank" rel="noopener">上海地铁：票价调整公告（2026-12-01 起）</a></li>
+      <li><a href="https://service.shmetro.com/wzsywt/5744.htm" target="_blank" rel="noopener">上海地铁：计次票使用规则</a></li>
+      <li><a href="https://www.gov.cn/zhengce/content/202611/content_7085101.htm" target="_blank" rel="noopener">国务院办公厅：2027 年部分节假日安排</a></li>
+      <li><a href="https://shanghaistorymap.com/api/v1/metro.json" target="_blank" rel="noopener">Shanghai Story Map：站点与区间里程（开放数据）</a></li>
+      <li><a href="https://metroplatform.tenchii.com/web/tiket-price-query/" target="_blank" rel="noopener">官方票价查询工具（用于人工复核）</a></li>
+    </ul>
+  </section>
+
+  <footer class="foot">
+    <span>票价与优惠以运营方最新公告为准 · 本页为估算工具</span>
+    <span id="genInfo"></span>
+  </footer>
+</div>
+<script>/*__CALENDAR__*/</script>
+<script>/*__CALCULATOR__*/</script>
+<script>/*__DATA__*/</script>
+<script>/*__APP__*/</script>
+</body>
+</html>
