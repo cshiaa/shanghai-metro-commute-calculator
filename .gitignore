@@ -4,3 +4,6 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Windows reserved device names accidentally created by shell redirection
+CON
